@@ -1,0 +1,78 @@
+name: Build VoidX Kernel
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    container:
+      image: archlinux:base-devel
+      options: --privileged
+
+    steps:
+      - name: Checkout VoidX-Arch
+        uses: actions/checkout@v4
+
+      - name: Install build dependencies
+        run: |
+          pacman -Syu --noconfirm --needed \
+            base-devel devtools git bc cpio inetutils kmod libelf \
+            pahole perl python rust rust-bindgen rust-src tar xz zstd \
+            clang lld llvm
+
+      - name: Fetch linux-zen blueprint
+        run: |
+          useradd -m builder
+          echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
+          su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux-zen"
+
+      - name: Recode PKGBUILD to VoidX & inject config
+        run: |
+          cp config/voidx.fragment /tmp/voidx.fragment
+          python3 - << 'PY'
+          p = "/home/builder/build/linux-zen/PKGBUILD"
+          s = open(p).read()
+          s = s.replace("pkgbase=linux-zen", "pkgbase=linux-voidx")
+          s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase" "$pkgbase-headers")')
+          s = s.replace('echo "-zen1" > localversion.10-pkgname', 'echo "-voidx" > localversion.10-pkgname')
+          s = s.replace("make htmldocs", "true")
+          s = s.replace(
+              "make olddefconfig",
+              "scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make olddefconfig"
+          )
+          open(p, "w").write(s)
+          PY
+          chown -R builder:builder /home/builder/build/linux-zen
+
+      - name: Compile VoidX Kernel
+        run: |
+          su - builder -c "cd ~/build/linux-zen && export LLVM=1 LLVM_IAS=1 KCFLAGS='-O2 -march=x86-64-v3' MAKEFLAGS='-j$(nproc)' && makepkg -s --noconfirm --skipinteg"
+
+      - name: Package Arch & Universal Tarballs
+        run: |
+          mkdir -p /tmp/voidx-root/boot artifacts
+          bsdtar -xf /home/builder/build/linux-zen/linux-voidx-[0-9]*.pkg.tar.zst -C /tmp/voidx-root
+          KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
+          cp "/tmp/voidx-root/usr/lib/modules/${KVER}/vmlinuz" "/tmp/voidx-root/boot/vmlinuz-${KVER}"
+          cp /home/builder/build/linux-zen/linux-voidx-*.pkg.tar.zst artifacts/
+          tar --zstd -cf "artifacts/VoidX-kernel-${KVER}-universal-x86_64.tar.zst" -C /tmp/voidx-root boot usr/lib/modules
+          echo "KVER=${KVER}" >> "$GITHUB_ENV"
+
+      - name: Upload Workflow Artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: VoidX-Kernel-${{ env.KVER }}
+          path: artifacts/*
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: voidx-${{ env.KVER }}-r${{ github.run_number }}
+          name: VoidX Kernel ${{ env.KVER }} (build-${{ github.run_number }})
+          files: artifacts/*
