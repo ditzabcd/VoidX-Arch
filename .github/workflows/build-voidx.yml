@@ -35,6 +35,7 @@ jobs:
       - name: Recode PKGBUILD to VoidX & inject config
         run: |
           cp config/voidx.fragment /tmp/voidx.fragment
+          cp config/voidx.lsmod /tmp/voidx.lsmod
           python3 - << 'PY'
           p = "/home/builder/build/linux-zen/PKGBUILD"
           s = open(p).read()
@@ -42,11 +43,18 @@ jobs:
           s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase" "$pkgbase-headers")')
           s = s.replace('echo "-zen1" > localversion.10-pkgname', 'echo "-voidx" > localversion.10-pkgname')
           s = s.replace("make htmldocs", "true")
+          s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=3")
           s = s.replace(
               "make olddefconfig",
-              "scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make olddefconfig"
+              "LSMOD=/tmp/voidx.lsmod make LLVM=1 LLVM_IAS=1 localmodconfig\n  scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make LLVM=1 LLVM_IAS=1 olddefconfig"
           )
-          open(p, "w").write(s)
+          out = []
+          for line in s.splitlines():
+              if "tools/bpf/bpftool" in line and "make" in line:
+                  out.append("  mkdir -p tools/bpf/bpftool && : > tools/bpf/bpftool/vmlinux.h")
+              else:
+                  out.append(line)
+          open(p, "w").write("\n".join(out) + "\n")
           PY
           chown -R builder:builder /home/builder/build/linux-zen
 
