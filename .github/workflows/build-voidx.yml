@@ -1,4 +1,4 @@
-name: Build VoidX Kernel
+name: Build VoidX-Stable Kernel (Arch Linux)
 
 on:
   push:
@@ -18,32 +18,44 @@ jobs:
     steps:
       - name: Checkout VoidX-Arch
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 10
+
+      - name: Cache ccache
+        uses: actions/cache@v4
+        with:
+          path: /var/cache/ccache
+          key: voidx-ccache-${{ github.sha }}
+          restore-keys: |
+            voidx-ccache-
 
       - name: Install build dependencies
         run: |
           pacman -Syu --noconfirm --needed \
             base-devel devtools git bc cpio inetutils kmod libelf \
-            pahole perl python rust rust-bindgen rust-src tar xz zstd \
-            clang lld llvm
+            perl python tar xz zstd clang lld llvm ccache jq curl
 
-      - name: Fetch linux-zen blueprint
+      - name: Fetch Arch Linux Stable blueprint
         run: |
           useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux-zen"
+          mkdir -p /var/cache/ccache
+          chown -R builder:builder /var/cache/ccache
+          su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux"
 
-      - name: Recode PKGBUILD to VoidX & inject config
+      - name: Recode PKGBUILD to VoidX-Stable & inject config
         run: |
           cp config/voidx.fragment /tmp/voidx.fragment
           cp config/voidx.lsmod /tmp/voidx.lsmod
           python3 - << 'PY'
-          p = "/home/builder/build/linux-zen/PKGBUILD"
+          import re
+          p = "/home/builder/build/linux/PKGBUILD"
           s = open(p).read()
-          s = s.replace("pkgbase=linux-zen", "pkgbase=linux-voidx")
-          s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase" "$pkgbase-headers")')
-          s = s.replace('echo "-zen1" > localversion.10-pkgname', 'echo "-voidx" > localversion.10-pkgname')
+          s = s.replace("pkgbase=linux", "pkgbase=linux-voidx")
+          s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase")')
+          s = re.sub(r'echo .* > localversion\.10-pkgname', 'echo "-voidx-stable" > localversion.10-pkgname', s)
           s = s.replace("make htmldocs", "true")
-          s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=3")
+          s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=1")
           s = s.replace(
               "make olddefconfig",
               "LSMOD=/tmp/voidx.lsmod make LLVM=1 LLVM_IAS=1 localmodconfig\n  scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make LLVM=1 LLVM_IAS=1 olddefconfig"
@@ -56,31 +68,70 @@ jobs:
                   out.append(line)
           open(p, "w").write("\n".join(out) + "\n")
           PY
-          chown -R builder:builder /home/builder/build/linux-zen
+          chown -R builder:builder /home/builder/build/linux
 
-      - name: Compile VoidX Kernel
+      - name: Compile VoidX-Stable Kernel
         run: |
-          su - builder -c "cd ~/build/linux-zen && export LLVM=1 LLVM_IAS=1 KCFLAGS='-O2 -march=x86-64-v3' MAKEFLAGS='-j$(nproc)' && makepkg -s --noconfirm --skipinteg"
+          su - builder -c "cd ~/build/linux && \
+            export CCACHE_DIR=/var/cache/ccache CCACHE_MAXSIZE=4G && \
+            export LLVM=1 LLVM_IAS=1 CC='ccache clang' HOSTCC='ccache clang' && \
+            export KCFLAGS='-O2 -march=x86-64-v3' MAKEFLAGS='-j$(nproc)' && \
+            makepkg -s --noconfirm --skipinteg"
 
-      - name: Package Arch & Universal Tarballs
+      - name: Package Arch Artifact & Generate Auto Changelog
         run: |
-          mkdir -p /tmp/voidx-root/boot artifacts
-          bsdtar -xf /home/builder/build/linux-zen/linux-voidx-[0-9]*.pkg.tar.zst -C /tmp/voidx-root
+          mkdir -p /tmp/voidx-root artifacts
+          PKG_FILE=$(ls /home/builder/build/linux/linux-voidx-[0-9]*.pkg.tar.zst | head -n1)
+          bsdtar -xf "$PKG_FILE" -C /tmp/voidx-root
           KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
-          cp "/tmp/voidx-root/usr/lib/modules/${KVER}/vmlinuz" "/tmp/voidx-root/boot/vmlinuz-${KVER}"
-          cp /home/builder/build/linux-zen/linux-voidx-*.pkg.tar.zst artifacts/
-          tar --zstd -cf "artifacts/VoidX-kernel-${KVER}-universal-x86_64.tar.zst" -C /tmp/voidx-root boot usr/lib/modules
+          cp "$PKG_FILE" artifacts/
+
+          PREV_TAG=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r '.tag_name // "Awal Rilis"')
+          COMMITS=$(git log -n 5 --pretty=format:"• %s")
+          TAG_NAME="voidx-stable-${KVER}-r${{ github.run_number }}"
+          RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG_NAME}"
+
+          cat << NOTES > /tmp/release_notes.txt
+          Kernel Base: Arch Linux Stable (${KVER})
+          Rilis Sebelumnya: ${PREV_TAG}
+          Target: Arch Linux (x86-64-v3 / AMD Optimized)
+
+          Perubahan Terbaru:
+          ${COMMITS}
+
+          Optimasi Aktif:
+          • Pure Arch Stable base (tanpa kode Zen)
+          • Kompresi kernel LZ4 & modul ZSTD
+          • localmodconfig + driver Wi-Fi RTL8821CE & ZRAM
+          • Tanpa debug/BTF overhead (boot & RAM super ringan)
+          NOTES
+
           echo "KVER=${KVER}" >> "$GITHUB_ENV"
+          echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
+          echo "RELEASE_URL=${RELEASE_URL}" >> "$GITHUB_ENV"
 
-      - name: Upload Workflow Artifacts
-        uses: actions/upload-artifact@v4
-        with:
-          name: VoidX-Kernel-${{ env.KVER }}
-          path: artifacts/*
-
-      - name: Publish GitHub Release
+      - name: Publish GitHub Release (Arch Only)
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: voidx-${{ env.KVER }}-r${{ github.run_number }}
-          name: VoidX Kernel ${{ env.KVER }} (build-${{ github.run_number }})
-          files: artifacts/*
+          tag_name: ${{ env.TAG_NAME }}
+          name: VoidX-Stable ${{ env.KVER }} (build-${{ github.run_number }})
+          body_path: /tmp/release_notes.txt
+          files: artifacts/*.pkg.tar.zst
+
+      - name: Send Update to Telegram Channel
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+        run: |
+          NOTES=$(cat /tmp/release_notes.txt)
+          TEXT="🚀 VoidX-Stable Kernel Update (${KVER})
+
+          🔗 Link GitHub Release:
+          ${RELEASE_URL}
+
+          ${NOTES}"
+
+          curl -s -X POST "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/sendMessage" \
+            --data-urlencode "chat_id=${TELEGRAM_CHAT_ID}" \
+            --data-urlencode "text=${TEXT}" \
+            --data-urlencode "disable_web_page_preview=false"
