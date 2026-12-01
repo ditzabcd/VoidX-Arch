@@ -222,16 +222,14 @@ jobs:
           KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
           cp "$PKG_FILE" artifacts/
 
-          PREV_TAG=$(curl -s "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r '.tag_name // "initial-release"')
-          COMMITS=$(git log -n 4 --pretty=format:"- %s")
+          AUTH_HEADER="Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"
+          PREV_TAG=$(curl -s -H "$AUTH_HEADER" "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r '.tag_name // "initial-release"')
+          COMMITS=$(curl -s -H "$AUTH_HEADER" "https://api.github.com/repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=4" | jq -r '.[].commit.message | split("\n")[0] | "- " + .' 2>/dev/null || true)
+          [ -z "$COMMITS" ] && COMMITS="- build-${{ github.run_number }} (${{ github.sha }})"
           TAG_NAME="voidx-stable-${KVER}-r${{ github.run_number }}"
           RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG_NAME}"
 
-          cat << NOTES > /tmp/release_notes.txt
-          Base: Arch Linux Stable (${KVER})
-          Prev: ${PREV_TAG}
-          ${COMMITS}
-          NOTES
+          printf "Base: Arch Linux Stable (%s)\nPrev: %s\n%s\n" "$KVER" "$PREV_TAG" "$COMMITS" > /tmp/release_notes.txt
 
           echo "KVER=${KVER}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
