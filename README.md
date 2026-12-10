@@ -1,14 +1,16 @@
-# VoidX Kernel
+# voidx-kernel
 
-Custom low-RAM, low-latency Linux kernel based on `linux-zen`, built via LLVM/Clang ThinLTO (`-march=x86-64-v3`) with ZRAM + LZ4 enabled out of the box and debug/tracing overhead stripped.
+Custom `linux-zen` kernel tuned for low RAM usage and low latency. Compiled with LLVM/Clang ThinLTO (`-march=x86-64-v3`), ZRAM + LZ4 enabled by default, and debug/tracing overhead stripped.
 
-## Install on Arch Linux
+## Arch Linux
+
+Install the package:
 
 ```sh
 sudo pacman -U linux-voidx-*.pkg.tar.zst
 ```
 
-Add a `systemd-boot` entry at `/boot/loader/entries/arch-voidx.conf` (copy `options` from your existing `arch.conf`):
+Create `/boot/loader/entries/arch-voidx.conf` for `systemd-boot` (copy `options` from your existing entry):
 
 ```ini
 title   Arch Linux (VoidX)
@@ -17,7 +19,9 @@ initrd  /initramfs-linux-voidx.img
 options root=PARTUUID=<YOUR-PARTUUID> zswap.enabled=0 rw
 ```
 
-## Install on Void Linux (or Generic x86_64)
+## Void Linux / Generic x86_64
+
+Extract the tarball to `/` and regenerate initramfs:
 
 ```sh
 sudo tar --zstd -xvf VoidX-kernel-*-universal-x86_64.tar.zst -C /
@@ -25,3 +29,8 @@ KVER=$(ls /usr/lib/modules | grep voidx | tail -n1)
 sudo dracut --force "/boot/initramfs-${KVER}.img" "$KVER"
 sudo update-grub
 ```
+
+## License
+
+Copyright (c) 2026 ditzz — All Rights Reserved. See [LICENSE](LICENSE).
+Modifications and derivative works are not permitted.
