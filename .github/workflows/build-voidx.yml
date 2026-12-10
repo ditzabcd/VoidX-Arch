@@ -62,11 +62,9 @@ jobs:
 
           if mode == "init":
               text = (
-                  f"<b>VoidX-Stable</b> | <code>build-{run_num}</code>\n"
-                  f"Commit: <code>{sha}</code>\n\n"
-                  f"Stage   : <code>[1/4] Preparing environment</code>\n"
-                  f"Active  : <code>installing toolchain &amp; ccache...</code>\n"
-                  f"Elapsed : <code>{elapsed()}</code>"
+                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
+                  f"▸ <b>Preparing</b> — installing toolchain &amp; ccache\n"
+                  f"<i>{elapsed()}</i>"
               )
               res = api("sendMessage", {
                   "chat_id": chat_id,
@@ -84,11 +82,9 @@ jobs:
               stage = html.escape(sys.argv[2])
               detail = html.escape(sys.argv[3])
               text = (
-                  f"<b>VoidX-Stable</b> | <code>build-{run_num}</code>\n"
-                  f"Commit: <code>{sha}</code>\n\n"
-                  f"Stage   : <code>{stage}</code>\n"
-                  f"Active  : <code>{detail}</code>\n"
-                  f"Elapsed : <code>{elapsed()}</code>"
+                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
+                  f"▸ <b>{stage}</b> — {detail}\n"
+                  f"<i>{elapsed()}</i>"
               )
               api("editMessageText", {
                   "chat_id": chat_id,
@@ -105,17 +101,17 @@ jobs:
               url = html.escape(sys.argv[3])
               changes = html.escape(sys.argv[4])
               text = (
-                  f"<b>VoidX-Stable</b> | <code>{kver}</code>\n"
-                  f"Status  : <b>SUCCESS</b> (<code>{elapsed()}</code>)\n\n"
-                  f"<b>Changes:</b>\n<pre>{changes}</pre>\n\n"
-                  f"<b>Release:</b>\n{url}"
+                  f"<b>voidx-stable</b> · <code>{kver}</code>\n"
+                  f"✓ Build selesai dalam <code>{elapsed()}</code>\n\n"
+                  f"<pre>{changes}</pre>\n\n"
+                  f"<a href=\"{url}\">Download Release</a>"
               )
               api("editMessageText", {
                   "chat_id": chat_id,
                   "message_id": open("/tmp/tg_msg_id").read().strip(),
                   "text": text,
                   "parse_mode": "HTML",
-                  "disable_web_page_preview": "false"
+                  "disable_web_page_preview": "true"
               })
 
           elif mode == "fail":
@@ -124,8 +120,8 @@ jobs:
               stage = html.escape(sys.argv[2])
               err = html.escape(sys.argv[3][-1200:])
               text = (
-                  f"<b>VoidX-Stable</b> | <code>build-{run_num}</code>\n"
-                  f"Status  : <b>FAILED</b> at <code>{stage}</code> (<code>{elapsed()}</code>)\n\n"
+                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
+                  f"✗ Gagal di <b>{stage}</b> (<code>{elapsed()}</code>)\n\n"
                   f"<pre>{err}</pre>"
               )
               api("editMessageText", {
@@ -173,7 +169,7 @@ jobs:
           s = open(p).read()
           s = s.replace("pkgbase=linux", "pkgbase=linux-voidx")
           s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase")')
-          s = re.sub(r'echo .* > localversion\.10-pkgname', 'echo "-voidx-stable" > localversion.10-pkgname', s)
+          s = re.sub(r'echo .* > localversion\.10-pkgname', 'echo "-stable" > localversion.10-pkgname', s)
           s = s.replace("make htmldocs", "true")
           s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=1")
           s = s.replace(

@@ -1,104 +1,99 @@
 Module                  Size  Used by
+uas                    32768  0
+usb_storage            94208  1 uas
 snd_seq_dummy          16384  0
 snd_hrtimer            16384  1
-snd_seq               143360  7 snd_seq_dummy
+snd_seq               139264  7 snd_seq_dummy
 snd_seq_device         16384  1 snd_seq
-ccm                    28672  2
+ccm                    20480  2
 algif_aead             12288  0
 des_generic            12288  0
 libdes                 24576  1 des_generic
 algif_skcipher         12288  0
-md4                    16384  0
+md4                    12288  0
 algif_hash             16384  0
 af_alg                 36864  3 algif_hash,algif_skcipher,algif_aead
-snd_ctl_led            28672  0
-snd_hda_codec_alc269   172032  1
-kvm_amd               278528  0
-snd_hda_codec_realtek_lib    69632  1 snd_hda_codec_alc269
-snd_hda_scodec_component    20480  1 snd_hda_codec_alc269
-ccp                   249856  1 kvm_amd
-uvcvideo              196608  0
-snd_hda_codec_atihdmi    24576  1
-snd_hda_codec_generic   131072  2 snd_hda_codec_realtek_lib,snd_hda_codec_alc269
 rtw88_8821ce           12288  0
-snd_hda_codec_hdmi     65536  1 snd_hda_codec_atihdmi
-btusb                  86016  0
 rtw88_8821c            94208  1 rtw88_8821ce
-videobuf2_vmalloc      20480  1 uvcvideo
-snd_hda_intel          73728  2
-btmtk                  40960  1 btusb
-rtw88_pci              49152  1 rtw88_8821ce
-uvc                    12288  1 uvcvideo
-snd_hda_codec         237568  6 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_hda_codec_atihdmi
-kvm                  1654784  1 kvm_amd
-videobuf2_memops       16384  1 videobuf2_vmalloc
-btrtl                  36864  1 btusb
-videobuf2_v4l2         49152  1 uvcvideo
-rtw88_core            368640  2 rtw88_pci,rtw88_8821c
-snd_hda_core          159744  7 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_hda_codec_atihdmi
-videobuf2_common      102400  4 videobuf2_vmalloc,videobuf2_v4l2,uvcvideo,videobuf2_memops
-snd_intel_dspcfg       49152  1 snd_hda_intel
+rtw88_pci              45056  1 rtw88_8821ce
+rtw88_core            344064  2 rtw88_pci,rtw88_8821c
+btusb                  81920  0
 btbcm                  24576  1 btusb
-snd_intel_sdw_acpi     16384  1 snd_intel_dspcfg
-irqbypass              16384  1 kvm
-mac80211             1953792  2 rtw88_pci,rtw88_core
-btintel                81920  1 btusb
-snd_hwdep              24576  1 snd_hda_codec
+snd_ctl_led            24576  0
+mac80211             1232896  2 rtw88_pci,rtw88_core
+btintel                86016  1 btusb
+joydev                 28672  0
+uvcvideo              184320  0
+snd_hda_codec_alc269   172032  1
+mousedev               28672  0
+btrtl                  32768  1 btusb
+kvm_amd               172032  0
+snd_hda_scodec_component    20480  1 snd_hda_codec_alc269
+r8169                 155648  0
+snd_hda_codec_realtek_lib    69632  1 snd_hda_codec_alc269
+snd_hda_codec_atihdmi    20480  1
+snd_hda_codec_generic   118784  2 snd_hda_codec_realtek_lib,snd_hda_codec_alc269
+snd_hda_codec_hdmi     61440  1 snd_hda_codec_atihdmi
+kvm                  1019904  1 kvm_amd
+uvc                    12288  1 uvcvideo
+btmtk                  40960  1 btusb
+snd_hda_intel          61440  2
+snd_intel_dspcfg       28672  1 snd_hda_intel
+snd_hda_codec         212992  6 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_hda_codec_atihdmi
+videobuf2_vmalloc      20480  1 uvcvideo
+videobuf2_memops       16384  1 videobuf2_vmalloc
+videobuf2_v4l2         40960  1 uvcvideo
+videodev              401408  2 videobuf2_v4l2,uvcvideo
+libarc4                12288  1 mac80211
+realtek                69632  0
+bluetooth            1200128  6 btrtl,btmtk,btintel,btbcm,btusb
+snd_hwdep              20480  1 snd_hda_codec
+phy_package            16384  1 realtek
+videobuf2_common       77824  4 videobuf2_vmalloc,videobuf2_v4l2,uvcvideo,videobuf2_memops
+irqbypass              12288  1 kvm
+mdio_devres            12288  1 r8169
+snd_hda_core          135168  7 snd_hda_codec_generic,snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_hda_codec_atihdmi
+aesni_intel           102400  2
+ideapad_laptop         53248  0
 sp5100_tco             20480  0
-videodev              442368  2 videobuf2_v4l2,uvcvideo
-aesni_intel           106496  2
-i2c_piix4              40960  0
-snd_pcm               253952  4 snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_core
-vfat                   28672  0
-bluetooth            1294336  6 btrtl,btmtk,btintel,btbcm,btusb
-mc                    110592  4 videodev,videobuf2_v4l2,uvcvideo,videobuf2_common
+mc                     94208  4 videodev,videobuf2_v4l2,uvcvideo,videobuf2_common
+cfg80211              724992  2 rtw88_core,mac80211
+libphy                229376  4 r8169,mdio_devres,realtek,phy_package
+snd_pcm               212992  4 snd_hda_codec_hdmi,snd_hda_intel,snd_hda_codec,snd_hda_core
+i2c_hid_acpi           12288  0
+i2c_piix4              36864  0
+sparse_keymap          12288  1 ideapad_laptop
 gf128mul               12288  1 aesni_intel
 pcspkr                 12288  0
 wmi_bmof               12288  0
-acpi_cpufreq           32768  0
-fat                   118784  1 vfat
-i2c_smbus              20480  1 i2c_piix4
+i2c_hid                49152  1 i2c_hid_acpi
 fam15h_power           12288  0
-r8169                 172032  0
-k10temp                12288  0
-cfg80211             1691648  2 rtw88_core,mac80211
-realtek                73728  1
-i2c_hid_acpi           12288  0
-ideapad_laptop         57344  0
-i2c_hid                45056  1 i2c_hid_acpi
-phy_package            16384  1 realtek
-mdio_devres            12288  1 r8169
-snd_timer              65536  3 snd_seq,snd_hrtimer,snd_pcm
-sparse_keymap          12288  1 ideapad_laptop
-rfkill                 45056  4 bluetooth,ideapad_laptop,cfg80211
-libphy                241664  4 r8169,mdio_devres,realtek,phy_package
-joydev                 24576  0
-elan_i2c               81920  0
-libarc4                12288  1 mac80211
-mousedev               28672  0
-snd                   172032  18 snd_ctl_led,snd_hda_codec_generic,snd_seq,snd_seq_device,snd_hda_codec_hdmi,snd_hwdep,snd_hda_intel,snd_hda_codec,snd_timer,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_pcm
-mdio_bus               32768  4 r8169,libphy,realtek,phy_package
+k10temp                16384  0
+i2c_smbus              20480  1 i2c_piix4
+mdio_bus               24576  4 r8169,libphy,realtek,phy_package
+rfkill                 45056  5 bluetooth,ideapad_laptop,cfg80211
+snd_timer              57344  3 snd_seq,snd_hrtimer,snd_pcm
+elan_i2c               77824  0
+snd                   163840  18 snd_ctl_led,snd_hda_codec_generic,snd_seq,snd_seq_device,snd_hda_codec_hdmi,snd_hwdep,snd_hda_intel,snd_hda_codec,snd_timer,snd_hda_codec_realtek_lib,snd_hda_codec_alc269,snd_pcm
 soundcore              16384  2 snd_ctl_led,snd
 mac_hid                12288  0
-pkcs8_key_parser       12288  0
-zram                   86016  1
-842_decompress         20480  1 zram
-842_compress           24576  1 zram
-lz4hc_compress         20480  1 zram
-amdgpu              19697664  22
-drm_buddy              12288  1 amdgpu
-amdxcp                 12288  1 amdgpu
-i2c_algo_bit           24576  1 amdgpu
-drm_ttm_helper         20480  2 amdgpu
-ttm                   167936  2 amdgpu,drm_ttm_helper
-drm_exec               12288  1 amdgpu
+fuse                  286720  3
+zram                   61440  1
+zsmalloc               36864  1 zram
+amdgpu              18399232  10
 drm_panel_backlight_quirks    12288  1 amdgpu
-gpu_sched              77824  1 amdgpu
-drm_suballoc_helper    24576  1 amdgpu
+drm_buddy              12288  1 amdgpu
+drm_suballoc_helper    20480  1 amdgpu
+i2c_algo_bit           20480  1 amdgpu
+drm_exec               16384  1 amdgpu
+gpu_sched              57344  1 amdgpu
+amdxcp                 12288  1 amdgpu
+drm_ttm_helper         20480  2 amdgpu
+ttm                   155648  2 amdgpu,drm_ttm_helper
 serio_raw              20480  0
-drm_display_helper    331776  1 amdgpu
-sr_mod                 32768  0
-video                  81920  2 amdgpu,ideapad_laptop
+sr_mod                 28672  0
+drm_display_helper    266240  1 amdgpu
 cdrom                  90112  1 sr_mod
-cec                   118784  2 drm_display_helper,amdgpu
-wmi                    45056  3 video,wmi_bmof,ideapad_laptop
+video                  77824  2 amdgpu,ideapad_laptop
+cec                    86016  2 drm_display_helper,amdgpu
+wmi                    36864  3 video,wmi_bmof,ideapad_laptop
