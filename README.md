@@ -38,8 +38,11 @@ panic backtraces, a 128 KiB log buffer and security auditing remain available.
 `quiet` still permits urgent errors on the console. The one-time boot check for
 writable/executable mappings remains enabled; it has no ongoing memory cost.
 
-Fixed desktop preemption and idle tick suppression are retained. CPU accounting
-uses ticks instead of full-dynticks boundary tracking. MGLRU, PSI, power-efficient
+Fixed desktop preemption and idle tick suppression are retained. The profile
+supports two CPUs with `SMP=y`, `MAXSMP=n` and `NR_CPUS=2`; disabling Arch's
+maximum-SMP setting prevents it from forcing 8192 CPUs during `olddefconfig`.
+CPU time accounting uses ticks instead of full-dynticks boundary tracking.
+MGLRU, PSI, power-efficient
 workqueues, CPU frequency scaling and normal security/systemd BPF support remain
 enabled. Compilation stays at `-O2`; no measured speedup is implied.
 

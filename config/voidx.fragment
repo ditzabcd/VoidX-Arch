@@ -2,6 +2,9 @@
 CONFIG_LOCALVERSION_AUTO=n
 CONFIG_KERNEL_LZ4=y
 CONFIG_MODULE_COMPRESS_ZSTD=y
+CONFIG_SMP=y
+# Arch's MAXSMP overrides NR_CPUS and forces 8192, even after fragment merge.
+# CONFIG_MAXSMP is not set
 CONFIG_NR_CPUS=2
 CONFIG_PREEMPT=y
 # Fixed desktop preemption; no need to switch models on this dedicated build.
