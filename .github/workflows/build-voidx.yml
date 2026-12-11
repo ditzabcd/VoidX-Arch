@@ -6,7 +6,6 @@ on:
     paths-ignore:
       - 'README.md'
       - 'LICENSE'
-      - '.github/workflows/**'
   workflow_dispatch:
 
 permissions:
@@ -31,112 +30,8 @@ jobs:
 
       - name: Setup Live Telegram Monitor
         run: |
-          pacman -Sy --noconfirm --needed python
-          date +%s > /tmp/job_start
-          cat << 'PY' > /usr/local/bin/tg-status
-          #!/usr/bin/env python3
-          import os, sys, json, time, html, urllib.request, urllib.parse
-
-          token = os.environ.get("TELEGRAM_BOT_TOKEN", "").strip()
-          chat_id = os.environ.get("TELEGRAM_CHAT_ID", "").strip()
-          if not token or not chat_id:
-              sys.exit(0)
-
-          def elapsed():
-              try:
-                  start = int(open("/tmp/job_start").read().strip())
-                  sec = max(0, int(time.time()) - start)
-                  return f"{sec // 60:02d}m {sec % 60:02d}s"
-              except Exception:
-                  return "00m 00s"
-
-          def api(method, payload):
-              url = f"https://api.telegram.org/bot{token}/{method}"
-              data = urllib.parse.urlencode(payload).encode()
-              req = urllib.request.Request(url, data=data)
-              try:
-                  with urllib.request.urlopen(req, timeout=10) as r:
-                      return json.loads(r.read().decode())
-              except Exception:
-                  return {}
-
-          mode = sys.argv[1]
-          run_num = os.environ.get("GITHUB_RUN_NUMBER", "0")
-          sha = os.environ.get("GITHUB_SHA", "")[:7]
-
-          if mode == "init":
-              text = (
-                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
-                  f"▸ <b>Preparing</b> — installing toolchain &amp; ccache\n"
-                  f"<i>{elapsed()}</i>"
-              )
-              res = api("sendMessage", {
-                  "chat_id": chat_id,
-                  "text": text,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true"
-              })
-              msg_id = res.get("result", {}).get("message_id", "")
-              if msg_id:
-                  open("/tmp/tg_msg_id", "w").write(str(msg_id))
-
-          elif mode == "running":
-              if not os.path.exists("/tmp/tg_msg_id"):
-                  sys.exit(0)
-              stage = html.escape(sys.argv[2])
-              detail = html.escape(sys.argv[3])
-              text = (
-                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
-                  f"▸ <b>{stage}</b> — {detail}\n"
-                  f"<i>{elapsed()}</i>"
-              )
-              api("editMessageText", {
-                  "chat_id": chat_id,
-                  "message_id": open("/tmp/tg_msg_id").read().strip(),
-                  "text": text,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true"
-              })
-
-          elif mode == "success":
-              if not os.path.exists("/tmp/tg_msg_id"):
-                  sys.exit(0)
-              kver = html.escape(sys.argv[2])
-              url = html.escape(sys.argv[3])
-              changes = html.escape(sys.argv[4])
-              text = (
-                  f"<b>voidx-stable</b> · <code>{kver}</code>\n"
-                  f"✓ Build selesai dalam <code>{elapsed()}</code>\n\n"
-                  f"<pre>{changes}</pre>\n\n"
-                  f"<a href=\"{url}\">Download Release</a>"
-              )
-              api("editMessageText", {
-                  "chat_id": chat_id,
-                  "message_id": open("/tmp/tg_msg_id").read().strip(),
-                  "text": text,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true"
-              })
-
-          elif mode == "fail":
-              if not os.path.exists("/tmp/tg_msg_id"):
-                  sys.exit(0)
-              stage = html.escape(sys.argv[2])
-              err = html.escape(sys.argv[3][-1200:])
-              text = (
-                  f"<b>voidx-stable</b> · <code>#{run_num}</code> (<code>{sha}</code>)\n"
-                  f"✗ Gagal di <b>{stage}</b> (<code>{elapsed()}</code>)\n\n"
-                  f"<pre>{err}</pre>"
-              )
-              api("editMessageText", {
-                  "chat_id": chat_id,
-                  "message_id": open("/tmp/tg_msg_id").read().strip(),
-                  "text": text,
-                  "parse_mode": "HTML",
-                  "disable_web_page_preview": "true"
-              })
-          PY
-          chmod +x /usr/local/bin/tg-status
+          pacman -Syu --noconfirm --needed python
+          install -Dm755 scripts/telegram-status.py /usr/local/bin/tg-status
           tg-status init
 
       - name: Cache ccache
@@ -149,13 +44,19 @@ jobs:
 
       - name: Install build dependencies
         run: |
+          tg-status running "Toolchain" "Memasang Clang/LLVM dan dependensi build." --step 1
           pacman -Syu --noconfirm --needed \
             base-devel devtools git bc cpio inetutils kmod libelf \
             perl python tar xz zstd clang lld llvm ccache jq curl
 
+      - name: Test configuration checker and Telegram notifications
+        run: |
+          tg-status running "Validasi" "Menjalankan tes pemeriksa konfigurasi dan format notifikasi." --step 1
+          python3 -m unittest discover -s tests -v
+
       - name: Fetch Arch Linux Stable blueprint
         run: |
-          tg-status running "[2/4] Fetching source" "cloning Arch linux PKGBUILD..."
+          tg-status running "Source Arch Linux" "Mengambil PKGBUILD kernel stable." --step 2
           useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
           mkdir -p /var/cache/ccache
@@ -164,9 +65,10 @@ jobs:
 
       - name: Recode PKGBUILD to VoidX-Stable & inject config
         run: |
-          tg-status running "[2/4] Configuring kernel" "applying localmodconfig + voidx.fragment"
+          tg-status running "Konfigurasi kernel" "Menerapkan profil hardware dan memeriksa hasil Kconfig." --step 2
           cp config/voidx.fragment /tmp/voidx.fragment
           cp config/voidx.lsmod /tmp/voidx.lsmod
+          cp scripts/check-config.py /tmp/voidx-check-config.py
           python3 - << 'PY'
           import re
           p = "/home/builder/build/linux/PKGBUILD"
@@ -176,9 +78,11 @@ jobs:
           s = re.sub(r'echo .* > localversion\.10-pkgname', 'echo "-stable" > localversion.10-pkgname', s)
           s = s.replace("make htmldocs", "true")
           s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=1")
+          if s.count("make olddefconfig") != 1:
+              raise SystemExit("Expected exactly one olddefconfig call in upstream PKGBUILD")
           s = s.replace(
               "make olddefconfig",
-              "LSMOD=/tmp/voidx.lsmod make LLVM=1 LLVM_IAS=1 localmodconfig\n  scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make LLVM=1 LLVM_IAS=1 olddefconfig"
+              "LSMOD=/tmp/voidx.lsmod make LLVM=1 LLVM_IAS=1 localmodconfig\n  scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make LLVM=1 LLVM_IAS=1 olddefconfig\n  python3 /tmp/voidx-check-config.py .config /tmp/voidx.fragment || return 1\n  cp .config /tmp/voidx-resolved.config"
           )
           out = []
           for line in s.splitlines():
@@ -192,6 +96,7 @@ jobs:
 
       - name: Compile VoidX-Stable Kernel
         run: |
+          tg-status running "Kompilasi" "Menyiapkan source dan membangun paket kernel." --step 3
           su - builder -c "cd ~/build/linux && \
             export CCACHE_DIR=/var/cache/ccache CCACHE_MAXSIZE=4G && \
             export LLVM=1 LLVM_IAS=1 CC='ccache clang' HOSTCC='ccache clang' && \
@@ -202,25 +107,28 @@ jobs:
           while kill -0 "$BUILD_PID" 2>/dev/null; do
             CURRENT=$(grep -E '^[[:space:]]*(CC|LD|AR|GEN|INSTALL|ZSTD)[[:space:]]+' /tmp/build.log | tail -n 1 | sed 's/^[[:space:]]*//' | cut -c 1-64)
             [ -z "$CURRENT" ] && CURRENT="preparing source tree..."
-            tg-status running "[3/4] Compiling kernel" "$CURRENT"
+            tg-status --step 3 -- running "Kompilasi" "$CURRENT"
             sleep 15
           done
 
           if ! wait "$BUILD_PID"; then
             ERR_TAIL=$(tail -n 15 /tmp/build.log)
-            tg-status fail "Compile" "$ERR_TAIL"
-            touch /tmp/tg_failed_sent
+            tail -n 80 /tmp/build.log
+            tg-status --step 3 -- fail "Kompilasi" "$ERR_TAIL"
             exit 1
           fi
 
       - name: Package Arch Artifact & Generate Changelog
         run: |
-          tg-status running "[4/4] Packaging & Releasing" "creating Arch .pkg.tar.zst & changelog..."
+          tg-status running "Pengemasan" "Menyiapkan paket Arch, konfigurasi akhir, dan changelog." --step 4
           mkdir -p /tmp/voidx-root artifacts
           PKG_FILE=$(ls /home/builder/build/linux/linux-voidx-[0-9]*.pkg.tar.zst | head -n1)
           bsdtar -xf "$PKG_FILE" -C /tmp/voidx-root
           KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
           cp "$PKG_FILE" artifacts/
+          cp /tmp/voidx-resolved.config "artifacts/config-${KVER}"
+          PACKAGE_SIZE=$(du -h "$PKG_FILE" | cut -f1)
+          echo "VOIDX_PACKAGE_SIZE=${PACKAGE_SIZE}" >> "$GITHUB_ENV"
 
           AUTH_HEADER="Authorization: Bearer ${{ secrets.GITHUB_TOKEN }}"
           PREV_TAG=$(curl -s -H "$AUTH_HEADER" "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r '.tag_name // "initial-release"')
@@ -235,22 +143,45 @@ jobs:
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
           echo "RELEASE_URL=${RELEASE_URL}" >> "$GITHUB_ENV"
 
+      - name: Update Telegram publication status
+        run: tg-status running "Publikasi" "Mengunggah paket kernel dan konfigurasi ke GitHub Release." --step 5
+
       - name: Publish GitHub Release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
           name: VoidX-Stable ${{ env.KVER }} (build-${{ github.run_number }})
           body_path: /tmp/release_notes.txt
-          files: artifacts/*.pkg.tar.zst
+          files: |
+            artifacts/*.pkg.tar.zst
+            artifacts/config-*
 
       - name: Finalize Telegram Status
         run: |
           NOTES=$(cat /tmp/release_notes.txt)
-          tg-status success "${KVER}" "${RELEASE_URL}" "${NOTES}"
+          tg-status -- success "${KVER}" "${RELEASE_URL}" "${NOTES}"
 
-      - name: Report Early Failure to Telegram
+      - name: Preserve failed build diagnostics
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: voidx-build-diagnostics-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            /tmp/build.log
+            /tmp/voidx-resolved.config
+          if-no-files-found: ignore
+          retention-days: 7
+
+      - name: Report failure to Telegram
         if: failure()
         run: |
-          if [ ! -f /tmp/tg_failed_sent ]; then
-            tg-status fail "Pre-compile / Release" "Workflow stopped before or after compile stage. Check GitHub Actions log."
+          if command -v tg-status >/dev/null 2>&1; then
+            tg-status fail
+          fi
+
+      - name: Report cancellation to Telegram
+        if: cancelled()
+        run: |
+          if command -v tg-status >/dev/null 2>&1; then
+            tg-status cancel
           fi

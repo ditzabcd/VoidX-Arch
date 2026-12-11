@@ -4,13 +4,31 @@ CONFIG_KERNEL_LZ4=y
 CONFIG_MODULE_COMPRESS_ZSTD=y
 CONFIG_NR_CPUS=2
 CONFIG_PREEMPT=y
+# Fixed desktop preemption; no need to switch models on this dedicated build.
+# CONFIG_PREEMPT_DYNAMIC is not set
 CONFIG_HZ_1000=y
+CONFIG_NO_HZ_IDLE=y
+# CONFIG_NO_HZ_FULL is not set
+# Tick accounting avoids full-dynticks tracking at every userspace boundary.
+CONFIG_TICK_CPU_ACCOUNTING=y
+# CONFIG_VIRT_CPU_ACCOUNTING_GEN is not set
+# CONFIG_IRQ_TIME_ACCOUNTING is not set
 
-# Matikan Debug, BTF, LTO, & Sub-sistem Berat
+# EXPERT exposes per-vendor CPU and per-codec audio switches. Keep the
+# existing Arch defaults for other options; this is not an allnoconfig build.
+CONFIG_EXPERT=y
+CONFIG_PROCESSOR_SELECT=y
+
+# Matikan instrumentasi debug, BTF, LTO, & sub-sistem yang tidak dipakai.
+# EXPERT selects DEBUG_KERNEL to expose switches; disable instrumentation
+# individually below rather than making an impossible DEBUG_KERNEL=n request.
 CONFIG_LTO_NONE=y
 CONFIG_DEBUG_INFO_NONE=y
 # CONFIG_DEBUG_INFO_BTF is not set
-# CONFIG_DEBUG_KERNEL is not set
+CONFIG_DEBUG_KERNEL=y
+# CONFIG_DEBUG_MISC is not set
+# CONFIG_X86_DEBUG_FPU is not set
+# CONFIG_RCU_TRACE is not set
 # CONFIG_FTRACE is not set
 # CONFIG_PROFILING is not set
 # CONFIG_KPROBES is not set
@@ -18,10 +36,144 @@ CONFIG_DEBUG_INFO_NONE=y
 # CONFIG_HIBERNATION is not set
 # CONFIG_RUST is not set
 # CONFIG_STAGING is not set
+
+# === No VM host/guest, emulator devices, passthrough or virtual transports ===
 # CONFIG_VIRTUALIZATION is not set
 # CONFIG_KVM is not set
+# CONFIG_KVM_INTEL is not set
+# CONFIG_KVM_AMD is not set
 # CONFIG_XEN is not set
 # CONFIG_HYPERVISOR_GUEST is not set
+# CONFIG_PARAVIRT is not set
+# CONFIG_KVM_GUEST is not set
+# CONFIG_HYPERV is not set
+# CONFIG_VIRT_DRIVERS is not set
+# CONFIG_VMGENID is not set
+# CONFIG_VBOXGUEST is not set
+# CONFIG_VMWARE_BALLOON is not set
+# CONFIG_VMWARE_VMCI is not set
+# CONFIG_PVPANIC is not set
+# CONFIG_PVPANIC_MMIO is not set
+# CONFIG_PVPANIC_PCI is not set
+# CONFIG_VMCLOCK is not set
+# CONFIG_OVMF_DEBUG_LOG is not set
+# CONFIG_PAGE_REPORTING is not set
+# CONFIG_PCI_IOV is not set
+# CONFIG_VIRTIO_MENU is not set
+# CONFIG_VIRTIO is not set
+# CONFIG_VIRTIO_PCI is not set
+# CONFIG_VIRTIO_MMIO is not set
+# CONFIG_VIRTIO_BLK is not set
+# CONFIG_VIRTIO_NET is not set
+# CONFIG_VIRTIO_INPUT is not set
+# CONFIG_VIRTIO_CONSOLE is not set
+# CONFIG_VIRTIO_FS is not set
+# CONFIG_SND_VIRTIO is not set
+# CONFIG_VIRTIO_DEBUG is not set
+# CONFIG_VHOST_MENU is not set
+# CONFIG_VHOST is not set
+# CONFIG_VHOST_NET is not set
+# CONFIG_VHOST_SCSI is not set
+# CONFIG_VHOST_VSOCK is not set
+# CONFIG_VHOST_VDPA is not set
+# CONFIG_VDPA is not set
+# CONFIG_VFIO is not set
+# CONFIG_IOMMUFD is not set
+# CONFIG_MDEV is not set
+# CONFIG_VSOCKETS is not set
+# CONFIG_NTSYNC is not set
+# CONFIG_USBIP_CORE is not set
+# CONFIG_USB_DUMMY_HCD is not set
+# CONFIG_REMOTEPROC is not set
+# IA32 app compatibility, CPU accounting and AMD IOMMU serve native use too.
+# NET_SELFTESTS is selected by PHYLIB without a user switch; retain it.
+
+# Minimal error reporting: retain kernel errors and useful panic backtraces.
+CONFIG_PRINTK=y
+CONFIG_LOG_BUF_SHIFT=17
+CONFIG_LOG_CPU_MAX_BUF_SHIFT=0
+CONFIG_CONSOLE_LOGLEVEL_DEFAULT=4
+CONFIG_CONSOLE_LOGLEVEL_QUIET=4
+CONFIG_MESSAGE_LOGLEVEL_DEFAULT=4
+CONFIG_BUG=y
+CONFIG_KALLSYMS=y
+# CONFIG_KALLSYMS_ALL is not set
+CONFIG_STACKTRACE=y
+CONFIG_UNWINDER_ORC=y
+# AUDIT is required by AppArmor/SELinux; keep security enforcement/logging.
+CONFIG_AUDIT=y
+CONFIG_BPF_SYSCALL=y
+CONFIG_SECCOMP=y
+CONFIG_PSI=y
+CONFIG_LRU_GEN=y
+CONFIG_LRU_GEN_ENABLED=y
+CONFIG_WQ_POWER_EFFICIENT_DEFAULT=y
+CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE=y
+# Keep the one-time W+X mapping check; it adds no runtime/memory cost after boot.
+CONFIG_DEBUG_WX=y
+
+# Remove optional logging metadata, debug interfaces and instrumentation.
+# PERF_EVENTS and SYSCTL_EXCEPTION_TRACE are selected by x86 itself.
+# CONFIG_PRINTK_INDEX is not set
+# CONFIG_PRINTK_TIME is not set
+# CONFIG_PRINTK_CALLER is not set
+# CONFIG_STACKTRACE_BUILD_ID is not set
+# CONFIG_DEBUG_BUGVERBOSE is not set
+# CONFIG_DEBUG_BUGVERBOSE_DETAILED is not set
+# CONFIG_DEBUG_FS is not set
+# CONFIG_BLK_DEBUG_FS is not set
+# CONFIG_CMA_DEBUGFS is not set
+# CONFIG_SHRINKER_DEBUG is not set
+# CONFIG_X86_CPA_STATISTICS is not set
+# CONFIG_DEBUG_RODATA_TEST is not set
+# CONFIG_DEBUG_MEMORY_INIT is not set
+# CONFIG_RUNTIME_TESTING_MENU is not set
+# CONFIG_MEMTEST is not set
+# CONFIG_SCHEDSTATS is not set
+# CONFIG_PAGE_POOL_STATS is not set
+# CONFIG_IP_FIB_TRIE_STATS is not set
+# CONFIG_DAMON is not set
+# CONFIG_CPU_FREQ_STAT is not set
+# CONFIG_SCSI_LOGGING is not set
+# CONFIG_TRACE_GPU_MEM is not set
+# CONFIG_DRM_CLIENT_LOG is not set
+# CONFIG_SECURITY_SMACK_BRINGUP is not set
+# CONFIG_SECURITY_SELINUX_AVC_STATS is not set
+# CONFIG_INTEGRITY_AUDIT is not set
+# CONFIG_PERF_EVENTS_AMD_BRS is not set
+# CONFIG_EARLY_PRINTK is not set
+# CONFIG_EARLY_PRINTK_DBGP is not set
+# CONFIG_EARLY_PRINTK_USB_XDBC is not set
+# CONFIG_NETCONSOLE is not set
+# CONFIG_KGDB is not set
+# CONFIG_ACPI_DEBUG is not set
+# CONFIG_PM_DEBUG is not set
+# CONFIG_PM_TRACE is not set
+# CONFIG_DYNAMIC_DEBUG is not set
+# CONFIG_DYNAMIC_DEBUG_CORE is not set
+# CONFIG_SLUB_DEBUG is not set
+# CONFIG_SND_DEBUG is not set
+# CONFIG_SND_VERBOSE_PROCFS is not set
+# CONFIG_CFG80211_DEBUGFS is not set
+# CONFIG_MAC80211_DEBUGFS is not set
+# CONFIG_RTW88_DEBUG is not set
+# CONFIG_RTW88_DEBUGFS is not set
+# CONFIG_BT_DEBUGFS is not set
+# CONFIG_FW_LOADER_DEBUG is not set
+# CONFIG_PNP_DEBUG_MESSAGES is not set
+# CONFIG_MODULE_DEBUGFS is not set
+# CONFIG_MODULE_UNLOAD_TAINT_TRACKING is not set
+# CONFIG_PCIE_DW_DEBUGFS is not set
+
+# Normal firmware reboot stays available; no crash kernels/live handover.
+# CONFIG_KEXEC is not set
+# CONFIG_KEXEC_FILE is not set
+# CONFIG_KEXEC_HANDOVER is not set
+# CONFIG_LIVEUPDATE is not set
+# CONFIG_CRASH_DUMP is not set
+# CONFIG_PROC_KCORE is not set
+# CONFIG_PROC_VMCORE is not set
+# CONFIG_LIVEPATCH is not set
 
 # === Hanya CPU AMD (Buang Intel/Hygon/Zhaoxin/Centaur) ===
 CONFIG_CPU_SUP_AMD=y
@@ -33,8 +185,55 @@ CONFIG_SENSORS_K10TEMP=m
 CONFIG_SENSORS_FAM15H_POWER=m
 CONFIG_SP5100_TCO=m
 
+# Stoney Ridge uses legacy ACPI P-states, not Zen CPPC/amd-pstate.
+# Pin this after localmodconfig: the lsmod snapshot lacks the missing driver.
+CONFIG_CPU_FREQ=y
+CONFIG_X86_ACPI_CPUFREQ=y
+CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y
+CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+# CONFIG_X86_INTEL_PSTATE is not set
+# CONFIG_X86_AMD_PSTATE is not set
+# CONFIG_SCHED_MC_PRIO is not set
+# CONFIG_INTEL_IDLE is not set
+# CONFIG_INTEL_IOMMU is not set
+# CONFIG_X86_INTEL_LPSS is not set
+# CONFIG_INTEL_SOC_PMIC is not set
+# CONFIG_INTEL_SOC_PMIC_CHTWC is not set
+# CONFIG_INTEL_LDMA is not set
+# CONFIG_INTEL_SCU_PCI is not set
+# CONFIG_INTEL_HFI_THERMAL is not set
+# CONFIG_X86_SGX is not set
+# CONFIG_AMD_HFI is not set
+# CONFIG_AMD_3D_VCACHE is not set
+# CONFIG_AMD_MEM_ENCRYPT is not set
+
+# Preserve laptop power management, suspend, thermal control and AMD IOMMU.
+CONFIG_PM=y
+CONFIG_PM_SLEEP=y
+CONFIG_SUSPEND=y
+CONFIG_ACPI=y
+CONFIG_ACPI_AC=y
+CONFIG_ACPI_BATTERY=y
+CONFIG_ACPI_BUTTON=y
+CONFIG_ACPI_PROCESSOR=y
+CONFIG_ACPI_PROCESSOR_IDLE=y
+CONFIG_THERMAL=y
+CONFIG_HWMON=y
+CONFIG_AMD_IOMMU=y
+
 # === Hanya GPU AMD Stoney (Buang Intel/NVIDIA/Radeon/VM GPUs) ===
 CONFIG_DRM_AMDGPU=m
+# Stoney is neither SI nor CIK. Retain DC/DCE for its display engine.
+# CONFIG_DRM_AMDGPU_SI is not set
+# CONFIG_DRM_AMDGPU_CIK is not set
+CONFIG_DRM_AMD_DC=y
+CONFIG_DRM_AMD_DC_DCE=y
+# The camera is USB UVC, not an AMD MIPI ISP camera.
+# CONFIG_DRM_AMD_ISP is not set
+# ACP also power-gates the unused audio block on HDA boards and restores
+# its state across suspend/resume; preserve this Stoney power management.
+CONFIG_DRM_AMD_ACP=y
+# CONFIG_DRM_AMD_SECURE_DISPLAY is not set
 # CONFIG_DRM_RADEON is not set
 # CONFIG_DRM_NOUVEAU is not set
 # CONFIG_DRM_I915 is not set
@@ -43,19 +242,45 @@ CONFIG_DRM_AMDGPU=m
 # CONFIG_DRM_QXL is not set
 # CONFIG_DRM_BOCHS is not set
 # CONFIG_DRM_VIRTIO_GPU is not set
+# CONFIG_DRM_VKMS is not set
+# CONFIG_FB_VIRTUAL is not set
 
 # === Audio (HDA Intel/AMD + Realtek + HDMI) ===
 CONFIG_SND_HDA_INTEL=m
 CONFIG_SND_HDA_CODEC_REALTEK=m
 CONFIG_SND_HDA_CODEC_HDMI=m
+# ALC236 (10ec:0230) uses the ALC269 family driver; HDMI is ATI (1002:aa01).
+CONFIG_SND_HDA_CODEC_ALC269=m
+CONFIG_SND_HDA_CODEC_HDMI_ATI=m
+# CONFIG_SND_HDA_CODEC_ALC260 is not set
+# CONFIG_SND_HDA_CODEC_ALC262 is not set
+# CONFIG_SND_HDA_CODEC_ALC268 is not set
+# CONFIG_SND_HDA_CODEC_ALC662 is not set
+# CONFIG_SND_HDA_CODEC_ALC680 is not set
+# CONFIG_SND_HDA_CODEC_ALC861 is not set
+# CONFIG_SND_HDA_CODEC_ALC861VD is not set
+# CONFIG_SND_HDA_CODEC_ALC880 is not set
+# CONFIG_SND_HDA_CODEC_ALC882 is not set
+# CONFIG_SND_HDA_CODEC_HDMI_SIMPLE is not set
+# CONFIG_SND_HDA_CODEC_HDMI_INTEL is not set
+# CONFIG_SND_HDA_CODEC_HDMI_NVIDIA is not set
+# CONFIG_SND_HDA_CODEC_HDMI_NVIDIA_MCP is not set
+# CONFIG_SND_HDA_CODEC_HDMI_TEGRA is not set
+# SND_INTEL_DSP_CONFIG/SOUNDWIRE_ACPI are selected by SND_HDA_INTEL even
+# on AMD; keep those shared HDA dependencies.
 # CONFIG_SND_SOC is not set
 # CONFIG_SND_USB is not set
 # CONFIG_SND_FIREWIRE is not set
 # CONFIG_SND_SPI is not set
 # CONFIG_SND_PCMCIA is not set
+# CONFIG_SND_DUMMY is not set
+# CONFIG_SND_ALOOP is not set
 
 # === Storage & Filesystem Laptop (SATA AHCI, ext4, vfat EFI, USB) ===
 CONFIG_SATA_AHCI=m
+CONFIG_SCSI=y
+CONFIG_BLK_DEV_SD=y
+CONFIG_BLK_DEV_SR=m
 CONFIG_EXT4_FS=y
 CONFIG_VFAT_FS=y
 CONFIG_NLS_CODEPAGE_437=y
@@ -63,6 +288,15 @@ CONFIG_NLS_ISO8859_1=y
 CONFIG_FUSE_FS=m
 CONFIG_USB_XHCI_HCD=m
 CONFIG_USB_EHCI_HCD=m
+CONFIG_USB_XHCI_PCI=m
+CONFIG_USB_EHCI_PCI=m
+CONFIG_USB_EHCI_ROOT_HUB_TT=y
+# Hardware exposes AMD xHCI and EHCI only. Keep USB HID/storage for hotplug.
+CONFIG_USB_HID=y
+CONFIG_HID_GENERIC=y
+# CONFIG_USB_OHCI_HCD is not set
+# CONFIG_USB_UHCI_HCD is not set
+# CONFIG_USB_XHCI_DBGCAP is not set
 CONFIG_USB_STORAGE=m
 CONFIG_USB_UAS=m
 # CONFIG_BLK_DEV_NVME is not set
@@ -86,7 +320,7 @@ CONFIG_USB_UAS=m
 # CONFIG_CIFS is not set
 # CONFIG_CEPH_FS is not set
 
-# === Wi-Fi Realtek RTL8821CE, Ethernet RTL810xE (r8169), BT, Webcam ===
+# === Wi-Fi Realtek RTL8821CE, Ethernet RTL810xE (r8169), Webcam ===
 CONFIG_WLAN=y
 CONFIG_WLAN_VENDOR_REALTEK=y
 CONFIG_CFG80211=m
@@ -99,9 +333,22 @@ CONFIG_RTW88_8821C=m
 CONFIG_RTW88_8821CE=m
 CONFIG_R8169=m
 CONFIG_RFKILL=m
-CONFIG_BT=m
-CONFIG_BT_HCIBTUSB=m
+# Bluetooth is intentionally unsupported, including the onboard Realtek USB.
+# CONFIG_BT is not set
+# CONFIG_BT_HCIBTUSB is not set
+# CONFIG_BT_HCIBTUSB_RTL is not set
+# CONFIG_BT_HCIBTUSB_BCM is not set
+# CONFIG_BT_HCIBTUSB_MTK is not set
+# CONFIG_BT_INTEL_PCIE is not set
+# CONFIG_BT_INTEL is not set
+# CONFIG_BT_RTL is not set
+# CONFIG_BT_BCM is not set
+# CONFIG_BT_MTK is not set
+# CONFIG_BT_QCA is not set
 CONFIG_USB_VIDEO_CLASS=m
+# CONFIG_MEDIA_PLATFORM_SUPPORT is not set
+# CONFIG_MEDIA_PCI_SUPPORT is not set
+# CONFIG_MEDIA_TEST_SUPPORT is not set
 
 # Buang vendor Wi-Fi & Ethernet lain yang tidak ada di laptop
 # CONFIG_WLAN_VENDOR_INTEL is not set
@@ -166,9 +413,54 @@ CONFIG_IDEAPAD_LAPTOP=m
 CONFIG_MOUSE_ELAN_I2C=m
 CONFIG_I2C_HID_ACPI=m
 CONFIG_I2C_PIIX4=m
+# AMD0010 is bound to DesignWare on this laptop: retain its platform driver.
+CONFIG_I2C_DESIGNWARE_PLATFORM=y
+CONFIG_PINCTRL_AMD=y
+CONFIG_KEYBOARD_ATKBD=y
+CONFIG_INPUT_EVDEV=y
+# No Apple mouse-button emulation on this Lenovo laptop.
+# CONFIG_MAC_EMUMOUSEBTN is not set
+# CONFIG_I2C_DESIGNWARE_PCI is not set
+# CONFIG_I2C_DESIGNWARE_BAYTRAIL is not set
+# CONFIG_PINCTRL_INTEL is not set
+# CONFIG_PINCTRL_BAYTRAIL is not set
+# CONFIG_PINCTRL_CHERRYVIEW is not set
+# CONFIG_PINCTRL_SX150X is not set
+# CONFIG_PCIE_DW_PLAT is not set
+# CONFIG_PCIE_DW_PLAT_HOST is not set
+
+# No discrete PMIC/MFD devices are present on the PCI, ACPI, I2C or SPI buses.
+# CONFIG_MFD_AS3711 is not set
+# CONFIG_PMIC_ADP5520 is not set
+# CONFIG_MFD_AAT2870_CORE is not set
+# CONFIG_PMIC_DA903X is not set
+# CONFIG_PMIC_DA9052 is not set
+# CONFIG_MFD_DA9052_SPI is not set
+# CONFIG_MFD_DA9052_I2C is not set
+# CONFIG_MFD_DA9055 is not set
+# CONFIG_MFD_88PM860X is not set
+# CONFIG_MFD_MAX77843 is not set
+# CONFIG_MFD_MAX8925 is not set
+# CONFIG_MFD_MAX8997 is not set
+# CONFIG_MFD_MAX8998 is not set
+# CONFIG_MFD_RC5T583 is not set
+# CONFIG_MFD_LP8788 is not set
+# CONFIG_MFD_TPS65090 is not set
+# CONFIG_MFD_TPS6586X is not set
+# CONFIG_MFD_TPS65910 is not set
+# CONFIG_MFD_TWL4030_AUDIO is not set
+# CONFIG_MFD_WM8400 is not set
+# CONFIG_MFD_WM831X is not set
+# CONFIG_MFD_WM831X_I2C is not set
+# CONFIG_MFD_WM831X_SPI is not set
+# CONFIG_MFD_WM8350 is not set
+# CONFIG_MFD_WM8350_I2C is not set
+# CONFIG_TWL4030_CORE is not set
+# CONFIG_TWL6040_CORE is not set
+# CONFIG_PMIC_OPREGION is not set
 
 # === Kriptografi WPA2/WPA3 (NetworkManager) ===
-CONFIG_CRYPTO_USER_API=y
+CONFIG_CRYPTO_USER_API=m
 CONFIG_CRYPTO_USER_API_HASH=m
 CONFIG_CRYPTO_USER_API_SKCIPHER=m
 CONFIG_CRYPTO_USER_API_AEAD=m
@@ -176,9 +468,10 @@ CONFIG_CRYPTO_CCM=m
 CONFIG_CRYPTO_GCM=m
 CONFIG_CRYPTO_CTR=m
 CONFIG_CRYPTO_CMAC=m
-CONFIG_CRYPTO_AES=m
-CONFIG_CRYPTO_DEV_CCP=m
-CONFIG_CRYPTO_DEV_CCP_DD=m
+CONFIG_CRYPTO_AES=y
+# AES-NI also accelerates AES on this AMD CPU.
+CONFIG_CRYPTO_AES_NI_INTEL=m
+# CONFIG_CRYPTO_DEV_CCP is not set
 CONFIG_PKCS8_PRIVATE_KEY_PARSER=y
 CONFIG_ASYMMETRIC_KEY_TYPE=y
 CONFIG_ASYMMETRIC_PUBLIC_KEY_SUBTYPE=y
@@ -186,5 +479,17 @@ CONFIG_ASYMMETRIC_PUBLIC_KEY_SUBTYPE=y
 # === ZRAM & Kompresi ===
 CONFIG_ZRAM=m
 CONFIG_ZSMALLOC=m
-CONFIG_CRYPTO_LZ4=m
-CONFIG_CRYPTO_LZ4HC=m
+# CONFIG_ZSMALLOC_STAT is not set
+CONFIG_ZRAM_BACKEND_LZ4=y
+CONFIG_ZRAM_DEF_COMP_LZ4=y
+# CONFIG_ZRAM_BACKEND_LZ4HC is not set
+# CONFIG_ZRAM_BACKEND_ZSTD is not set
+# CONFIG_ZRAM_BACKEND_DEFLATE is not set
+# CONFIG_ZRAM_BACKEND_842 is not set
+# CONFIG_ZRAM_BACKEND_LZO is not set
+# CONFIG_ZRAM_WRITEBACK is not set
+# CONFIG_ZRAM_TRACK_ENTRY_ACTIME is not set
+# CONFIG_ZRAM_MEMORY_TRACKING is not set
+# CONFIG_ZRAM_MULTI_COMP is not set
+# ZRAM is the only swap device in this hardware profile.
+# CONFIG_ZSWAP is not set
