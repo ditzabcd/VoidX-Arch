@@ -58,7 +58,7 @@ def render(mode, state, environ, now):
         "cancel": "⏹ Build dibatalkan",
     }[mode]
     lines = [
-        "<b>VoidX · Arch Linux Stable</b>",
+        "<b>VoidX · Arch Linux Zen</b>",
         f"Build <code>#{number}</code> · <code>{sha}</code>",
         f"<code>{repo}</code> · <code>{branch}</code>",
         "",

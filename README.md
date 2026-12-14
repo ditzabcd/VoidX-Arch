@@ -1,119 +1,127 @@
-# voidx-kernel
+# VoidX-Zen
 
-Custom Arch Linux stable kernel for the Lenovo IdeaPad with AMD A4-9125
-(Stoney Ridge), two CPU threads, SATA storage, RTL8821CE Wi-Fi and RTL810xE
-Ethernet. Built with LLVM/Clang (`-O2 -march=x86-64-v3`) without LTO.
+VoidX builds the Arch Linux `linux-zen` kernel for one Lenovo IdeaPad 330-14AST
+(81D5) with an AMD A4-9125. GitHub Actions publishes the `linux-voidx` package
+and its resolved configuration in [Releases](https://github.com/ditzabcd/VoidX-Arch/releases).
 
-The build applies `localmodconfig`, then an explicit hardware fragment. It
-retains AMDGPU, Realtek ALC236 audio (ALC269 driver), AMD HDMI audio,
-the USB webcam, keyboard, touchpad, USB HID/storage, optical drive,
-ext4/VFAT, FUSE, suspend, thermal control and ACPI CPU frequency scaling.
-Other CPU vendors, selected unrelated chipset drivers, unused audio codecs,
-Bluetooth (including the onboard Realtek adapter), virtual-machine device
-drivers and debug instrumentation are disabled. Wi-Fi remains supported.
+## Install on Arch Linux
 
-The profile excludes KVM host acceleration, hypervisor guest support,
-Xen/Hyper-V/VMware/VirtualBox integration, Virtio/vhost/vDPA, VFIO device
-passthrough, VM sockets, QEMU panic reporting, VM generation ID, virtual GPUs,
-simulated USB/audio drivers and NT synchronization emulation (`ntsync`).
-Userspace emulators can still run in software; this removes kernel support
-and does not uninstall applications. Ordinary 32-bit application support is
-retained.
+**Installing Zen replaces the previous VoidX kernel.** Keep a working boot entry
+for a separately installed kernel and save the previous package for rollback.
+The default VoidX initramfs preset alone cannot boot the previous kernel.
 
-ZRAM uses LZ4 as its only backend; zswap is disabled. ZRAM swap still needs
-userspace setup, for example `zram-generator`. This profile does not support
-hibernation, Bluetooth peripherals, kernel VM acceleration/integration, USB
-audio, NVMe or filesystems excluded by the fragment.
-Rebuild with the relevant options before adding unsupported hardware.
-
-Removing unloaded modules mainly saves disk space and build time. Runtime
-memory and responsiveness must be measured on the target laptop; this profile
-does not claim a measured speedup or an absolute minimum kernel size.
-
-Optional debugfs interfaces, printk indexing/caller metadata, early USB debug
-consoles, SCSI/GPU debug logging, scheduler/page-pool statistics, DAMON monitoring,
-runtime tests and kexec/crash-dump/live-update support are disabled. Debugfs-based
-GPU tuning tools are unavailable with this profile. Normal kernel error logging,
-panic backtraces, a 128 KiB log buffer and security auditing remain available.
-`quiet` still permits urgent errors on the console. The one-time boot check for
-writable/executable mappings remains enabled; it has no ongoing memory cost.
-
-Fixed desktop preemption and idle tick suppression are retained. The profile
-supports two CPUs with `SMP=y`, `MAXSMP=n` and `NR_CPUS=2`; disabling Arch's
-maximum-SMP setting prevents it from forcing 8192 CPUs during `olddefconfig`.
-CPU time accounting uses ticks instead of full-dynticks boundary tracking.
-MGLRU, PSI, power-efficient
-workqueues, CPU frequency scaling and normal security/systemd BPF support remain
-enabled. Compilation stays at `-O2`; no measured speedup is implied.
-
-## Arch Linux
-
-Install the package:
+Keep AMD microcode and the AMDGPU and Realtek firmware installed. Download one
+Zen package into an empty directory and run
 
 ```sh
-sudo pacman -U linux-voidx-*.pkg.tar.zst
+sudo pacman -U ./linux-voidx-*.zen*-x86_64.pkg.tar.zst
 ```
 
-Create `/boot/loader/entries/arch-voidx.conf` for `systemd-boot` (copy `options` from your existing entry):
+Check the mkinitcpio output before rebooting. Existing VoidX systemd-boot entries
+use the same paths. For a new `/boot/loader/entries/arch-voidx.conf`, copy the
+root options and any separate microcode `initrd` line from the working entry.
+Place that microcode line before the main initramfs.
 
 ```ini
-title   Arch Linux (VoidX)
+title   Arch Linux (VoidX-Zen)
 linux   /vmlinuz-linux-voidx
 initrd  /initramfs-linux-voidx.img
-options root=PARTUUID=<YOUR-PARTUUID> zswap.enabled=0 rw
+options root=PARTUUID=<YOUR-PARTUUID> rw
 ```
 
-## ZRAM setup
+## Laptop profile
 
-Install `zram-generator` and create `/etc/systemd/zram-generator.conf`:
+| Component | Kernel support |
+| --- | --- |
+| AMD A4-9125, two cores | LLVM/Clang `-O2`, Zen ISA level 3 (`x86-64-v3`), `-mtune=bdver4` for Excavator, no LTO or runner-native tuning |
+| Scheduling | EEVDF, fixed preemption, 250 Hz active tick, tickless idle, high-resolution timers, tick accounting |
+| CPU and platform power | `acpi-cpufreq` with `schedutil`, `menu` idle governor, power-efficient workqueues, ACPI suspend, thermal control, `k10temp`, `fam15h_power`, SP5100 watchdog |
+| Radeon Stoney `1002:98e4` | AMDGPU with DC/DCE and ACP, SimpleDRM during boot, native AMD IOMMU |
+| Audio | Realtek ALC236 via the ALC269 family, ATI HDMI, HDA power-save timeout of 5 seconds |
+| Network | RTL8821CE `10ec:c821` via `rtw88_8821ce`, RTL810xE `10ec:8136` via `r8169` and Realtek PHY |
+| Storage | AHCI SATA SSD and optical drive, ext4, VFAT, FUSE, USB storage and UAS |
+| Input and camera | i8042 keyboard, Lenovo hotkeys, ELAN0622 via `elan_i2c` on AMD0010 DesignWare I²C, generic USB keyboard and mouse, UVC webcam, xHCI and EHCI |
+
+The profile disables Zen Interactive to prioritize power use. PCIe defaults to
+`powersave` subject to firmware and link capabilities. SATA uses policy `3`
+(`med_power_with_dipm`). Wi-Fi power saving defaults on and the USB autosuspend
+delay is two seconds for eligible devices. Userspace and drivers can override
+these defaults. The laptop's existing power settings use `schedutil` and AMDGPU
+`auto`. Battery life and responsiveness still need measurement on this laptop.
+
+`SMP=y`, `MAXSMP=n` and `NR_CPUS=2` prevent Arch's maximum-SMP setting from
+overriding the CPU limit. MGLRU, PSI, transparent huge pages on `madvise`,
+32-bit application support, security auditing and systemd BPF support remain.
+
+The build excludes Bluetooth, KVM, guest and virtual devices, VFIO, `ntsync`,
+NVMe, USB audio, serial adapters, generic I²C HID, joystick support, KFD compute
+and hibernation. Rebuild the profile before using unsupported hardware.
+
+`EXPERT` selects `DEBUG_KERNEL` for the hardware switches. The profile disables
+debugfs, BTF, ftrace, profiling, dynamic debug, KFENCE, lockup and hung-task
+detectors, delay accounting, scheduler statistics, DAMON and crash dumps.
+Kernel errors, a 128 KiB printk buffer, ORC backtraces and the boot-time W+X
+check remain available. Debugfs-based GPU tools cannot run with this profile.
+
+## Configure ZRAM
+
+ZRAM supports only LZ4. The kernel disables zswap, ZRAM writeback and secondary
+compression. Kernel image compression uses LZ4 and module files use Zstandard.
+Install `zram-generator` and match the laptop's 2 GiB swap configuration in
+`/etc/systemd/zram-generator.conf` if it isn't already configured.
 
 ```ini
 [zram0]
-zram-size = ram / 2
+zram-size = 2048
 compression-algorithm = lz4
 swap-priority = 100
 ```
 
-The size is a limit on uncompressed swap data, not RAM reserved at boot.
-Choose a size based on memory pressure and compression statistics.
+The size limits uncompressed swap data. Physical memory usage grows on demand.
 
-## Configuration checks
-
-CI checks every fragment request after `olddefconfig` and publishes the resolved
-`config-<kernel-version>` alongside the Arch package. A dependency may promote
-a requested module to built-in; other enabled-value mismatches fail the build.
-`EXPERT` enables per-vendor and per-codec switches and necessarily selects
-`DEBUG_KERNEL`; tracing and individual debug instrumentation remain disabled
-explicitly. Shared helpers such as `snd_hda_intel` and `aesni_intel` remain where
-required by the AMD/Realtek hardware or Kconfig. The historical `voidx.lsmod`
-snapshot includes Bluetooth and KVM modules; the fragment deliberately
-overrides those entries after `localmodconfig`.
-
-Run the check against a resolved kernel configuration:
+## Verify after reboot
 
 ```sh
-python3 scripts/check-config.py /path/to/linux/.config config/voidx.fragment
-python3 -m unittest discover -s tests
+uname -r
+zcat /proc/config.gz > /tmp/voidx-running.config
+python3 scripts/check-config.py /tmp/voidx-running.config config/voidx.fragment
+cat /sys/devices/system/cpu/cpufreq/policy*/scaling_driver
+cat /sys/devices/system/cpu/cpufreq/policy*/scaling_governor
+cat /sys/module/pcie_aspm/parameters/policy
+cat /sys/block/zram0/comp_algorithm
+swapon --show
 ```
 
-Before relying on a new build, test boot, CPU frequency scaling, suspend/resume,
-Wi-Fi, internal/HDMI audio, webcam, touchpad and USB hotplug. Keep a
-working fallback kernel entry while validating the new build. The workflow
-publishes Arch packages; it does not produce a generic cross-distro tarball.
+Look for `-zen` and `-voidx` in the release, `acpi-cpufreq` and `schedutil` on
+both policies, and `[lz4]` as the sole ZRAM compressor. Test Wi-Fi, Ethernet,
+audio, webcam, touchpad, USB hotplug and suspend/resume before relying on the
+new kernel. To roll back, boot the independent kernel and reinstall the saved
+VoidX package with `pacman -U`.
 
-## Telegram build status
+## Build and validate
 
-Set the repository secrets `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID` to enable
-notifications. The workflow updates one message with five stages, elapsed time,
-the current compile task, and a button to the Actions log. A successful build
-shows the kernel version, package size, brief changelog and release button.
-Failures show a bounded error excerpt; cancellation has its own final status.
-Failed compilation logs are also uploaded as an Actions artifact for seven days.
+Run [Build VoidX-Zen Kernel](https://github.com/ditzabcd/VoidX-Arch/actions/workflows/build-voidx.yml)
+manually or push code changes to `main` or `master`. CI fetches Arch's
+`linux-zen` recipe, applies its Zen patch and builds the kernel package without
+headers or documentation. The workflow checks source checksums and skips PGP
+signature verification.
 
-The helper in `scripts/telegram-status.py` escapes HTML, strips terminal control
-codes, redacts configured tokens, handles Telegram rate limits and reports API
-failures without failing the kernel build. Missing secrets disable notifications.
-The test suite mocks HTTP calls and never sends Telegram messages.
+1. `localmodconfig` reads module names from [voidx.lsmod](config/voidx.lsmod),
+   including previously used USB storage. The list has one name per line.
+2. CI merges [voidx.fragment](config/voidx.fragment), runs `olddefconfig` and
+   checks each request. Kconfig may promote a module to built-in. The checker
+   also rejects new ZRAM backends.
+3. CI checks the packaged image, kernel release, package name and loadable
+   modules. [check-modules.py](scripts/check-modules.py) allows shared HDA,
+   networking, V4L2 and crypto helpers alongside the inventory. Built-in drivers
+   are controlled by Kconfig. Shared drivers can support additional devices.
+4. Each `voidx-zen-*` release includes the package and `config-<kernel-version>`.
+   Failed builds retain available logs and resolved configuration for seven days.
+
+Run the local tests with `python3 -m unittest discover -s tests`. The tests
+mock Telegram transport. Setting `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
+in GitHub Actions enables one message with five build stages, elapsed time,
+build progress and a release link or failure summary.
 
 ## License
 

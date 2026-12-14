@@ -1,4 +1,20 @@
-# === VoidX-Stable: Stripped for Lenovo IdeaPad (AMD A4-9125 Stoney Ridge) ===
+# === VoidX-Zen: Lenovo IdeaPad 330-14AST (AMD A4-9125 Stoney Ridge) ===
+# Use Zen's ISA selector. Native would target the GitHub runner.
+# CONFIG_X86_NATIVE_CPU is not set
+CONFIG_X86_64_VERSION=3
+# CONFIG_CC_OPTIMIZE_FOR_PERFORMANCE_O3 is not set
+# Zen's interactivity preset trades power for latency. Keep EEVDF and schedutil.
+# CONFIG_ZEN_INTERACTIVE is not set
+# CONFIG_SCHED_ALT is not set
+# CONFIG_SCHED_CLASS_EXT is not set
+# CONFIG_FORCE_IRQ_THREADING is not set
+CONFIG_SCHED_MC=y
+# CONFIG_SCHED_CLUSTER is not set
+# CONFIG_SCHED_CORE is not set
+CONFIG_IA32_EMULATION=y
+CONFIG_MICROCODE=y
+CONFIG_IKCONFIG=y
+CONFIG_IKCONFIG_PROC=y
 CONFIG_LOCALVERSION_AUTO=n
 CONFIG_KERNEL_LZ4=y
 CONFIG_MODULE_COMPRESS_ZSTD=y
@@ -9,7 +25,11 @@ CONFIG_NR_CPUS=2
 CONFIG_PREEMPT=y
 # Fixed desktop preemption; no need to switch models on this dedicated build.
 # CONFIG_PREEMPT_DYNAMIC is not set
-CONFIG_HZ_1000=y
+# Fewer periodic ticks while busy, high-resolution timers for short deadlines.
+# CONFIG_HZ_1000 is not set
+CONFIG_HZ_250=y
+CONFIG_HZ=250
+CONFIG_HIGH_RES_TIMERS=y
 CONFIG_NO_HZ_IDLE=y
 # CONFIG_NO_HZ_FULL is not set
 # Tick accounting avoids full-dynticks tracking at every userspace boundary.
@@ -39,6 +59,10 @@ CONFIG_DEBUG_KERNEL=y
 # CONFIG_HIBERNATION is not set
 # CONFIG_RUST is not set
 # CONFIG_STAGING is not set
+# CONFIG_KSM is not set
+CONFIG_TRANSPARENT_HUGEPAGE_MADVISE=y
+# CONFIG_TRANSPARENT_HUGEPAGE_ALWAYS is not set
+# CONFIG_MEMORY_HOTPLUG is not set
 
 # === No VM host/guest, emulator devices, passthrough or virtual transports ===
 # CONFIG_VIRTUALIZATION is not set
@@ -85,6 +109,9 @@ CONFIG_DEBUG_KERNEL=y
 # CONFIG_MDEV is not set
 # CONFIG_VSOCKETS is not set
 # CONFIG_NTSYNC is not set
+# CONFIG_VHBA is not set
+# CONFIG_PCI_STUB is not set
+# CONFIG_NETKIT is not set
 # CONFIG_USBIP_CORE is not set
 # CONFIG_USB_DUMMY_HCD is not set
 # CONFIG_REMOTEPROC is not set
@@ -133,6 +160,20 @@ CONFIG_DEBUG_WX=y
 # CONFIG_RUNTIME_TESTING_MENU is not set
 # CONFIG_MEMTEST is not set
 # CONFIG_SCHEDSTATS is not set
+# CONFIG_TASK_DELAY_ACCT is not set
+# CONFIG_SCHED_INFO is not set
+# CONFIG_SCHED_STACK_END_CHECK is not set
+# CONFIG_DEBUG_SHIRQ is not set
+# CONFIG_X86_DECODER_SELFTEST is not set
+# CONFIG_SOFTLOCKUP_DETECTOR is not set
+# CONFIG_HARDLOCKUP_DETECTOR is not set
+# CONFIG_DETECT_HUNG_TASK is not set
+# CONFIG_KUNIT is not set
+# CONFIG_KASAN is not set
+# CONFIG_UBSAN is not set
+# CONFIG_KCSAN is not set
+# CONFIG_KFENCE is not set
+# CONFIG_PROVE_LOCKING is not set
 # CONFIG_PAGE_POOL_STATS is not set
 # CONFIG_IP_FIB_TRIE_STATS is not set
 # CONFIG_DAMON is not set
@@ -187,13 +228,27 @@ CONFIG_CPU_SUP_AMD=y
 CONFIG_SENSORS_K10TEMP=m
 CONFIG_SENSORS_FAM15H_POWER=m
 CONFIG_SP5100_TCO=m
+# CONFIG_WATCHDOG_PRETIMEOUT_GOV is not set
+CONFIG_X86_MCE_AMD=y
+# CONFIG_X86_MCE_INTEL is not set
+# CONFIG_X86_FRED is not set
+# CONFIG_X86_CPU_RESCTRL is not set
 
 # Stoney Ridge uses legacy ACPI P-states, not Zen CPPC/amd-pstate.
-# Pin this after localmodconfig: the lsmod snapshot lacks the missing driver.
+# Pin the built-in scaling driver after localmodconfig.
 CONFIG_CPU_FREQ=y
 CONFIG_X86_ACPI_CPUFREQ=y
 CONFIG_CPU_FREQ_DEFAULT_GOV_SCHEDUTIL=y
 CONFIG_CPU_FREQ_GOV_SCHEDUTIL=y
+# schedutil selects performance as its fallback. Keep the active menu idle governor.
+# CONFIG_CPU_FREQ_GOV_ONDEMAND is not set
+# CONFIG_CPU_FREQ_GOV_CONSERVATIVE is not set
+# CONFIG_CPU_FREQ_GOV_USERSPACE is not set
+# CONFIG_CPU_FREQ_GOV_POWERSAVE is not set
+CONFIG_CPU_IDLE=y
+CONFIG_CPU_IDLE_GOV_MENU=y
+# CONFIG_CPU_IDLE_GOV_TEO is not set
+# CONFIG_CPU_IDLE_GOV_LADDER is not set
 # CONFIG_X86_INTEL_PSTATE is not set
 # CONFIG_X86_AMD_PSTATE is not set
 # CONFIG_SCHED_MC_PRIO is not set
@@ -220,12 +275,29 @@ CONFIG_ACPI_BATTERY=y
 CONFIG_ACPI_BUTTON=y
 CONFIG_ACPI_PROCESSOR=y
 CONFIG_ACPI_PROCESSOR_IDLE=y
+CONFIG_ACPI_FAN=y
+CONFIG_ACPI_THERMAL=y
+CONFIG_ACPI_VIDEO=m
+CONFIG_ACPI_PLATFORM_PROFILE=m
+CONFIG_RTC_DRV_CMOS=y
+CONFIG_PCIEPORTBUS=y
+CONFIG_PCIEASPM=y
+# CONFIG_PCIEASPM_DEFAULT is not set
+CONFIG_PCIEASPM_POWERSAVE=y
+# CONFIG_HOTPLUG_PCI is not set
+# CONFIG_ACPI_DOCK is not set
 CONFIG_THERMAL=y
 CONFIG_HWMON=y
 CONFIG_AMD_IOMMU=y
 
 # === Hanya GPU AMD Stoney (Buang Intel/NVIDIA/Radeon/VM GPUs) ===
 CONFIG_DRM_AMDGPU=m
+CONFIG_DRM_SIMPLEDRM=y
+CONFIG_FW_LOADER_COMPRESS_ZSTD=y
+# No KFD compute workloads or AGP bus on this APU.
+# CONFIG_HSA_AMD is not set
+# CONFIG_AGP is not set
+# CONFIG_FB_VESA is not set
 # Stoney is neither SI nor CIK. Retain DC/DCE for its display engine.
 # CONFIG_DRM_AMDGPU_SI is not set
 # CONFIG_DRM_AMDGPU_CIK is not set
@@ -250,6 +322,7 @@ CONFIG_DRM_AMD_ACP=y
 
 # === Audio (HDA Intel/AMD + Realtek + HDMI) ===
 CONFIG_SND_HDA_INTEL=m
+CONFIG_SND_HDA_POWER_SAVE_DEFAULT=5
 CONFIG_SND_HDA_CODEC_REALTEK=m
 CONFIG_SND_HDA_CODEC_HDMI=m
 # ALC236 (10ec:0230) uses the ALC269 family driver; HDMI is ATI (1002:aa01).
@@ -280,7 +353,23 @@ CONFIG_SND_HDA_CODEC_HDMI_ATI=m
 # CONFIG_SND_ALOOP is not set
 
 # === Storage & Filesystem Laptop (SATA AHCI, ext4, vfat EFI, USB) ===
+CONFIG_EFI=y
+CONFIG_EFI_STUB=y
+CONFIG_EFI_PARTITION=y
+CONFIG_BLK_DEV_INITRD=y
+# CONFIG_EFI_MIXED is not set
 CONFIG_SATA_AHCI=m
+CONFIG_ATA_ACPI=y
+CONFIG_SATA_MOBILE_LPM_POLICY=3
+# CONFIG_ATA_SFF is not set
+# CONFIG_SATA_PMP is not set
+# CONFIG_SCSI_DH is not set
+# CONFIG_SCSI_PROC_FS is not set
+# CONFIG_MQ_IOSCHED_KYBER is not set
+# CONFIG_IOSCHED_BFQ is not set
+CONFIG_MQ_IOSCHED_DEADLINE=y
+# CONFIG_FS_DAX is not set
+# CONFIG_DAX is not set
 CONFIG_SCSI=y
 CONFIG_BLK_DEV_SD=y
 CONFIG_BLK_DEV_SR=m
@@ -294,6 +383,7 @@ CONFIG_USB_EHCI_HCD=m
 CONFIG_USB_XHCI_PCI=m
 CONFIG_USB_EHCI_PCI=m
 CONFIG_USB_EHCI_ROOT_HUB_TT=y
+CONFIG_USB_AUTOSUSPEND_DELAY=2
 # Hardware exposes AMD xHCI and EHCI only. Keep USB HID/storage for hotplug.
 CONFIG_USB_HID=y
 CONFIG_HID_GENERIC=y
@@ -327,6 +417,7 @@ CONFIG_USB_UAS=m
 CONFIG_WLAN=y
 CONFIG_WLAN_VENDOR_REALTEK=y
 CONFIG_CFG80211=m
+CONFIG_CFG80211_DEFAULT_PS=y
 CONFIG_CFG80211_WEXT=y
 CONFIG_MAC80211=m
 CONFIG_RTW88=m
@@ -335,6 +426,8 @@ CONFIG_RTW88_PCI=m
 CONFIG_RTW88_8821C=m
 CONFIG_RTW88_8821CE=m
 CONFIG_R8169=m
+CONFIG_NET_VENDOR_REALTEK=y
+CONFIG_REALTEK_PHY=m
 CONFIG_RFKILL=m
 # Bluetooth is intentionally unsupported, including the onboard Realtek USB.
 # CONFIG_BT is not set
@@ -414,11 +507,27 @@ CONFIG_USB_VIDEO_CLASS=m
 # === Hardware Laptop Lenovo ===
 CONFIG_IDEAPAD_LAPTOP=m
 CONFIG_MOUSE_ELAN_I2C=m
-CONFIG_I2C_HID_ACPI=m
+# ELAN0622 is bound to elan_i2c on the AMD0010 I2C bus.
+CONFIG_MOUSE_ELAN_I2C_I2C=y
+# CONFIG_MOUSE_ELAN_I2C_SMBUS is not set
+# CONFIG_I2C_HID is not set
+# CONFIG_I2C_HID_ACPI is not set
+# CONFIG_INPUT_JOYDEV is not set
+# CONFIG_INPUT_JOYSTICK is not set
+# CONFIG_SERIO_RAW is not set
+# CONFIG_HID_PID is not set
+# CONFIG_HID_HAPTIC is not set
+# tty0 console, no physical UART, USB serial adapter or PCI DMA controller.
+# CONFIG_SERIAL_8250 is not set
+# CONFIG_SERIAL_NONSTANDARD is not set
+# CONFIG_SERIAL_DEV_BUS is not set
+# CONFIG_USB_SERIAL is not set
+# CONFIG_DW_DMAC_PCI is not set
 CONFIG_I2C_PIIX4=m
 # AMD0010 is bound to DesignWare on this laptop: retain its platform driver.
 CONFIG_I2C_DESIGNWARE_PLATFORM=y
 CONFIG_PINCTRL_AMD=y
+CONFIG_SERIO_I8042=y
 CONFIG_KEYBOARD_ATKBD=y
 CONFIG_INPUT_EVDEV=y
 # No Apple mouse-button emulation on this Lenovo laptop.
@@ -480,11 +589,13 @@ CONFIG_ASYMMETRIC_KEY_TYPE=y
 CONFIG_ASYMMETRIC_PUBLIC_KEY_SUBTYPE=y
 
 # === ZRAM & Kompresi ===
+CONFIG_SWAP=y
 CONFIG_ZRAM=m
 CONFIG_ZSMALLOC=m
 # CONFIG_ZSMALLOC_STAT is not set
 CONFIG_ZRAM_BACKEND_LZ4=y
 CONFIG_ZRAM_DEF_COMP_LZ4=y
+CONFIG_ZRAM_DEF_COMP="lz4"
 # CONFIG_ZRAM_BACKEND_LZ4HC is not set
 # CONFIG_ZRAM_BACKEND_ZSTD is not set
 # CONFIG_ZRAM_BACKEND_DEFLATE is not set

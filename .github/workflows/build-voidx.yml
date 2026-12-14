@@ -1,4 +1,4 @@
-name: Build VoidX-Stable Kernel (Arch Linux)
+name: Build VoidX-Zen Kernel (Arch Linux)
 
 on:
   push:
@@ -38,70 +38,47 @@ jobs:
         uses: actions/cache@v4
         with:
           path: /var/cache/ccache
-          key: voidx-ccache-${{ github.sha }}
+          key: voidx-zen-ccache-${{ github.sha }}
           restore-keys: |
-            voidx-ccache-
+            voidx-zen-ccache-
 
       - name: Install build dependencies
         run: |
           tg-status running "Toolchain" "Memasang Clang/LLVM dan dependensi build." --step 1
           pacman -Syu --noconfirm --needed \
             base-devel devtools git bc cpio inetutils kmod libelf \
-            perl python tar xz zstd clang lld llvm ccache jq curl
+            perl python tar xz zstd lz4 clang lld llvm ccache jq curl
 
       - name: Test configuration checker and Telegram notifications
         run: |
           tg-status running "Validasi" "Menjalankan tes pemeriksa konfigurasi dan format notifikasi." --step 1
           python3 -m unittest discover -s tests -v
 
-      - name: Fetch Arch Linux Stable blueprint
+      - name: Fetch Arch linux-zen recipe
         run: |
-          tg-status running "Source Arch Linux" "Mengambil PKGBUILD kernel stable." --step 2
+          tg-status running "Source Arch Linux" "Mengambil PKGBUILD linux-zen." --step 2
           useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
           mkdir -p /var/cache/ccache
           chown -R builder:builder /var/cache/ccache
-          su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux"
+          su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux-zen"
 
-      - name: Recode PKGBUILD to VoidX-Stable & inject config
+      - name: Prepare VoidX-Zen package and hardware profile
         run: |
           tg-status running "Konfigurasi kernel" "Menerapkan profil hardware dan memeriksa hasil Kconfig." --step 2
           cp config/voidx.fragment /tmp/voidx.fragment
           cp config/voidx.lsmod /tmp/voidx.lsmod
           cp scripts/check-config.py /tmp/voidx-check-config.py
-          python3 - << 'PY'
-          import re
-          p = "/home/builder/build/linux/PKGBUILD"
-          s = open(p).read()
-          s = s.replace("pkgbase=linux", "pkgbase=linux-voidx")
-          s = s.replace('pkgname=("$pkgbase" "$pkgbase-headers" "$pkgbase-docs")', 'pkgname=("$pkgbase")')
-          s = re.sub(r'echo .* > localversion\.10-pkgname', 'echo "-stable" > localversion.10-pkgname', s)
-          s = s.replace("make htmldocs", "true")
-          s = s.replace("ZSTD_CLEVEL=19", "ZSTD_CLEVEL=1")
-          if s.count("make olddefconfig") != 1:
-              raise SystemExit("Expected exactly one olddefconfig call in upstream PKGBUILD")
-          s = s.replace(
-              "make olddefconfig",
-              "LSMOD=/tmp/voidx.lsmod make LLVM=1 LLVM_IAS=1 localmodconfig\n  scripts/kconfig/merge_config.sh -m .config /tmp/voidx.fragment\n  make LLVM=1 LLVM_IAS=1 olddefconfig\n  python3 /tmp/voidx-check-config.py .config /tmp/voidx.fragment || return 1\n  cp .config /tmp/voidx-resolved.config"
-          )
-          out = []
-          for line in s.splitlines():
-              if "tools/bpf/bpftool" in line and "make" in line:
-                  out.append("  mkdir -p tools/bpf/bpftool && : > tools/bpf/bpftool/vmlinux.h")
-              else:
-                  out.append(line)
-          open(p, "w").write("\n".join(out) + "\n")
-          PY
-          chown -R builder:builder /home/builder/build/linux
+          python3 scripts/prepare-zen.py /home/builder/build/linux-zen/PKGBUILD
 
-      - name: Compile VoidX-Stable Kernel
+      - name: Compile VoidX-Zen Kernel
         run: |
           tg-status running "Kompilasi" "Menyiapkan source dan membangun paket kernel." --step 3
-          su - builder -c "cd ~/build/linux && \
+          su - builder -c "cd ~/build/linux-zen && \
             export CCACHE_DIR=/var/cache/ccache CCACHE_MAXSIZE=4G && \
-            export LLVM=1 LLVM_IAS=1 CC='ccache clang' HOSTCC='ccache clang' && \
-            export KCFLAGS='-O2 -march=x86-64-v3' MAKEFLAGS='-j$(nproc)' && \
-            makepkg -s --noconfirm --skipinteg" > /tmp/build.log 2>&1 &
+            export LLVM=1 LLVM_IAS=1 PATH=/usr/lib/ccache/bin:\$PATH && \
+            export KCFLAGS='-mtune=bdver4' MAKEFLAGS='-j$(nproc)' && \
+            makepkg -s --noconfirm --skippgpcheck" > /tmp/build.log 2>&1 &
           BUILD_PID=$!
 
           while kill -0 "$BUILD_PID" 2>/dev/null; do
@@ -122,9 +99,13 @@ jobs:
         run: |
           tg-status running "Pengemasan" "Menyiapkan paket Arch, konfigurasi akhir, dan changelog." --step 4
           mkdir -p /tmp/voidx-root artifacts
-          PKG_FILE=$(ls /home/builder/build/linux/linux-voidx-[0-9]*.pkg.tar.zst | head -n1)
+          PKG_FILE=$(ls /home/builder/build/linux-zen/linux-voidx-[0-9]*.pkg.tar.zst | head -n1)
           bsdtar -xf "$PKG_FILE" -C /tmp/voidx-root
           KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
+          case "$KVER" in *-zen*-voidx) ;; *) echo "Unexpected release $KVER" >&2; exit 1 ;; esac
+          test "$(cat "/tmp/voidx-root/usr/lib/modules/$KVER/pkgbase")" = linux-voidx
+          test -s "/tmp/voidx-root/usr/lib/modules/$KVER/vmlinuz"
+          python3 scripts/check-modules.py "/tmp/voidx-root/usr/lib/modules/$KVER" config/voidx.lsmod
           cp "$PKG_FILE" artifacts/
           cp /tmp/voidx-resolved.config "artifacts/config-${KVER}"
           PACKAGE_SIZE=$(du -h "$PKG_FILE" | cut -f1)
@@ -134,10 +115,10 @@ jobs:
           PREV_TAG=$(curl -s -H "$AUTH_HEADER" "https://api.github.com/repos/${{ github.repository }}/releases/latest" | jq -r '.tag_name // "initial-release"')
           COMMITS=$(curl -s -H "$AUTH_HEADER" "https://api.github.com/repos/${{ github.repository }}/commits?sha=${{ github.sha }}&per_page=4" | jq -r '.[].commit.message | split("\n")[0] | "- " + .' 2>/dev/null || true)
           [ -z "$COMMITS" ] && COMMITS="- build-${{ github.run_number }} (${{ github.sha }})"
-          TAG_NAME="voidx-stable-${KVER}-r${{ github.run_number }}"
+          TAG_NAME="voidx-zen-${KVER}-r${{ github.run_number }}"
           RELEASE_URL="https://github.com/${{ github.repository }}/releases/tag/${TAG_NAME}"
 
-          printf "Base: Arch Linux Stable (%s)\nPrev: %s\n%s\n" "$KVER" "$PREV_TAG" "$COMMITS" > /tmp/release_notes.txt
+          printf "Base: Arch linux-zen (%s)\nPrev: %s\n%s\n" "$KVER" "$PREV_TAG" "$COMMITS" > /tmp/release_notes.txt
 
           echo "KVER=${KVER}" >> "$GITHUB_ENV"
           echo "TAG_NAME=${TAG_NAME}" >> "$GITHUB_ENV"
@@ -150,7 +131,7 @@ jobs:
         uses: softprops/action-gh-release@v2
         with:
           tag_name: ${{ env.TAG_NAME }}
-          name: VoidX-Stable ${{ env.KVER }} (build-${{ github.run_number }})
+          name: VoidX-Zen ${{ env.KVER }} (build-${{ github.run_number }})
           body_path: /tmp/release_notes.txt
           files: |
             artifacts/*.pkg.tar.zst

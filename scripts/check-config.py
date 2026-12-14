@@ -24,6 +24,11 @@ def main():
     actual = read_config(sys.argv[1])
     requested = read_config(sys.argv[2])
     failures = []
+    if requested.get("CONFIG_ZRAM_DEF_COMP_LZ4") == "y":
+        for symbol, value in actual.items():
+            if (symbol.startswith("CONFIG_ZRAM_BACKEND_")
+                    and symbol != "CONFIG_ZRAM_BACKEND_LZ4" and value != "n"):
+                failures.append(f"{symbol}: unexpected ZRAM backend")
     for symbol, expected in requested.items():
         # An absent symbol is disabled, but an enabled request must exist.
         value = actual.get(symbol, "n")

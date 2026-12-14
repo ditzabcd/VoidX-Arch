@@ -64,6 +64,12 @@ class CheckConfigTests(unittest.TestCase):
         result = self.run_check("CONFIG_NR_CPUS=8192\n", "CONFIG_NR_CPUS=2\n")
         self.assertNotEqual(result.returncode, 0)
 
+    def test_rejects_new_zram_backend_even_when_lz4_is_default(self):
+        fragment = "CONFIG_ZRAM_DEF_COMP_LZ4=y\nCONFIG_ZRAM_BACKEND_LZ4=y\n"
+        result = self.run_check(fragment + "CONFIG_ZRAM_BACKEND_NEW=y\n", fragment)
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("CONFIG_ZRAM_BACKEND_NEW", result.stderr)
+
 
 if __name__ == "__main__":
     unittest.main()
