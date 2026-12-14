@@ -19,6 +19,7 @@ jobs:
       options: --privileged
 
     env:
+      KERNEL_FLAGS: LLVM=1 LLVM_IAS=1 KCFLAGS=-mtune=bdver4
       TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
       TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
 
@@ -33,14 +34,6 @@ jobs:
           pacman -Syu --noconfirm --needed python
           install -Dm755 scripts/telegram-status.py /usr/local/bin/tg-status
           tg-status init
-
-      - name: Cache ccache
-        uses: actions/cache@v4
-        with:
-          path: /var/cache/ccache
-          key: voidx-zen-ccache-${{ github.sha }}
-          restore-keys: |
-            voidx-zen-ccache-
 
       - name: Install build dependencies
         run: |
@@ -59,25 +52,50 @@ jobs:
           tg-status running "Source Arch Linux" "Mengambil PKGBUILD linux-zen." --step 2
           useradd -m builder
           echo "builder ALL=(ALL) NOPASSWD: ALL" >> /etc/sudoers
-          mkdir -p /var/cache/ccache
-          chown -R builder:builder /var/cache/ccache
           su - builder -c "mkdir -p ~/build && cd ~/build && pkgctl repo clone --protocol=https linux-zen"
 
       - name: Prepare VoidX-Zen package and hardware profile
+        id: profile
         run: |
           tg-status running "Konfigurasi kernel" "Menerapkan profil hardware dan memeriksa hasil Kconfig." --step 2
           cp config/voidx.fragment /tmp/voidx.fragment
           cp config/voidx.lsmod /tmp/voidx.lsmod
           cp scripts/check-config.py /tmp/voidx-check-config.py
           python3 scripts/prepare-zen.py /home/builder/build/linux-zen/PKGBUILD
+          cd /home/builder/build/linux-zen
+          pacman -Q clang llvm llvm-libs lld binutils make pacman > /tmp/voidx-toolchain
+          printf '%s\n' "$KERNEL_FLAGS" >> /tmp/voidx-toolchain
+          sha256sum PKGBUILD config.x86_64 /tmp/voidx-toolchain /tmp/voidx.fragment /tmp/voidx.lsmod > /tmp/voidx-inputs
+          echo "digest=$(sha256sum /tmp/voidx-inputs | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
+
+      - name: Restore matching kernel package and configuration
+        id: package
+        uses: actions/cache/restore@v4
+        with:
+          path: /tmp/voidx-package
+          key: voidx-zen-package-v1-${{ steps.profile.outputs.digest }}
+
+      - name: Restore Clang objects
+        if: steps.package.outputs.cache-hit != 'true'
+        id: objects
+        uses: actions/cache/restore@v4
+        with:
+          path: /var/cache/ccache
+          key: voidx-zen-objects-v1-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: |
+            voidx-zen-objects-v1-
 
       - name: Compile VoidX-Zen Kernel
+        id: compile
+        if: steps.package.outputs.cache-hit != 'true'
         run: |
           tg-status running "Kompilasi" "Menyiapkan source dan membangun paket kernel." --step 3
+          mkdir -p /var/cache/ccache
+          chown -R builder:builder /var/cache/ccache
           su - builder -c "cd ~/build/linux-zen && \
-            export CCACHE_DIR=/var/cache/ccache CCACHE_MAXSIZE=4G && \
-            export LLVM=1 LLVM_IAS=1 PATH=/usr/lib/ccache/bin:\$PATH && \
-            export KCFLAGS='-mtune=bdver4' MAKEFLAGS='-j$(nproc)' && \
+            export CCACHE_DIR=/var/cache/ccache CCACHE_MAXSIZE=4G CCACHE_COMPILERCHECK=content && \
+            export $KERNEL_FLAGS MAKEFLAGS='-j$(nproc)' && \
+            ccache --zero-stats && \
             makepkg -s --noconfirm --skippgpcheck" > /tmp/build.log 2>&1 &
           BUILD_PID=$!
 
@@ -94,12 +112,47 @@ jobs:
             tg-status --step 3 -- fail "Kompilasi" "$ERR_TAIL"
             exit 1
           fi
+          mkdir -p /tmp/voidx-package
+          cp /home/builder/build/linux-zen/linux-voidx-[0-9]*.pkg.tar.zst /tmp/voidx-resolved.config /tmp/voidx-package/
+
+      - name: Save completed kernel before package checks
+        if: steps.compile.outcome == 'success'
+        uses: actions/cache/save@v4
+        with:
+          path: /tmp/voidx-package
+          key: ${{ steps.package.outputs.cache-primary-key }}
+
+      - name: Report ccache hits and misses
+        if: ${{ !cancelled() && (steps.compile.outcome == 'success' || steps.compile.outcome == 'failure') }}
+        id: stats
+        run: |
+          export CCACHE_DIR=/var/cache/ccache
+          ccache --show-stats
+          if ccache --print-stats | grep -Eq '^files_in_cache[[:space:]]+[1-9]'; then
+            echo 'populated=true' >> "$GITHUB_OUTPUT"
+          else
+            echo '::warning::ccache produced no compiler results'
+          fi
+
+      - name: Save Clang objects even after a failed compilation
+        if: ${{ !cancelled() && steps.stats.outputs.populated == 'true' }}
+        uses: actions/cache/save@v4
+        with:
+          path: /var/cache/ccache
+          key: ${{ steps.objects.outputs.cache-primary-key }}
 
       - name: Package Arch Artifact & Generate Changelog
         run: |
+          if [ "${{ steps.package.outputs.cache-hit }}" = true ]; then
+            tg-status running "Kompilasi" "Paket Zen cocok dengan cache, kompilasi dilewati." --step 3
+          fi
           tg-status running "Pengemasan" "Menyiapkan paket Arch, konfigurasi akhir, dan changelog." --step 4
           mkdir -p /tmp/voidx-root artifacts
-          PKG_FILE=$(ls /home/builder/build/linux-zen/linux-voidx-[0-9]*.pkg.tar.zst | head -n1)
+          cp /tmp/voidx-package/voidx-resolved.config /tmp/voidx-resolved.config
+          python3 scripts/check-config.py /tmp/voidx-resolved.config config/voidx.fragment
+          set -- /tmp/voidx-package/linux-voidx-[0-9]*.pkg.tar.zst
+          test "$#" -eq 1 && test -s "$1" || exit 1
+          PKG_FILE=$1
           bsdtar -xf "$PKG_FILE" -C /tmp/voidx-root
           KVER=$(basename /tmp/voidx-root/usr/lib/modules/*)
           case "$KVER" in *-zen*-voidx) ;; *) echo "Unexpected release $KVER" >&2; exit 1 ;; esac

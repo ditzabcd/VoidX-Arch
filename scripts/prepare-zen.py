@@ -27,7 +27,7 @@ def adapt(recipe):
   cp .config /tmp/voidx-resolved.config || return 1
   python3 /tmp/voidx-check-config.py .config /tmp/voidx.fragment || return 1""")
     replace(r"^  make htmldocs [^\n]+\n(?:  .*\n|\n)*?  wait \$pid_docs$",
-            """  make all || return 1
+            """  make -j"$(nproc)" CC='ccache clang' HOSTCC='ccache clang' all || return 1
   cmp .config /tmp/voidx-resolved.config || return 1""")
     # Arch's virtual module provides and optional add-ons don't match this build.
     replace(r"^  provides=\(\n(?:    [^\n]+\n)+  \)$", "  provides=()")

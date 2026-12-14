@@ -118,6 +118,17 @@ signature verification.
 4. Each `voidx-zen-*` release includes the package and `config-<kernel-version>`.
    Failed builds retain available logs and resolved configuration for seven days.
 
+### Build cache
+
+Actions saves the completed package and resolved configuration before checking
+the package contents. A matching recipe, Arch config, toolchain, compiler flags,
+fragment and module list let a retry skip compilation. CI still checks the
+configuration and installed modules before publishing.
+
+On a package cache miss, Clang uses up to 4 GB of `ccache` storage. CI reports
+hits and misses and saves populated compiler caches even if compilation fails.
+A first build or an evicted cache can still require a full compile.
+
 Run the local tests with `python3 -m unittest discover -s tests`. The tests
 mock Telegram transport. Setting `TELEGRAM_BOT_TOKEN` and `TELEGRAM_CHAT_ID`
 in GitHub Actions enables one message with five build stages, elapsed time,
